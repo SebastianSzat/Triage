@@ -1,0 +1,2890 @@
+<!--
+  Triage — Non-Commercial Open Source License
+  Copyright © 2025 Zalan Szatai
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software (the "Software"), to use, copy, modify, and distribute it,
+  subject to the following conditions:
+
+  1. ATTRIBUTION
+     All copies, modifications, or distributions of the Software — in whole or
+     in part — must retain this copyright notice and the in-app credit watermark
+     "Created by ZalanSzatai with the help of Claude" in a visible location.
+
+  2. NON-COMMERCIAL USE ONLY
+     The Software, or any substantial portion of it, may not be sold, offered
+     for a fee, bundled into a commercial product or service, or used to
+     generate revenue in any form — directly or indirectly — without the prior
+     written consent of the copyright holder.
+
+  3. NO WARRANTY
+     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+     OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+     FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.  THE AUTHOR MAKES
+     NO REPRESENTATION THAT THE SOFTWARE WILL MEET YOUR REQUIREMENTS OR THAT ITS
+     OPERATION WILL BE UNINTERRUPTED OR ERROR-FREE.
+
+  4. LIMITATION OF LIABILITY
+     IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT,
+     INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT
+     LIMITED TO LOSS OF DATA, BUSINESS INTERRUPTION, OR FINANCIAL LOSS) ARISING
+     OUT OF OR IN CONNECTION WITH THE USE OR INABILITY TO USE THE SOFTWARE,
+     HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY — WHETHER IN CONTRACT, STRICT
+     LIABILITY, OR TORT — EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  SPDX short identifier: LicenseRef-ZalanSzatai-NC-1.0
+
+  This software was developed with substantial assistance from an AI language
+  model (Claude by Anthropic). All design decisions, requirements, and final
+  authorship remain with the copyright holder.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triage</title>
+<style>
+/* =================================================================
+   CSS CUSTOM PROPERTIES — theme variables, priority/status colours
+   ================================================================= */
+:root {
+  --bg-primary:   #ffffff;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary:  #f1f5f9;
+  --bg-card:      #ffffff;
+  --border:       #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary:#64748b;
+  --text-muted:   #94a3b8;
+  --shadow:       0 1px 3px rgba(0,0,0,0.10);
+  --shadow-md:    0 4px 8px rgba(0,0,0,0.12);
+  --radius:       6px;
+  --radius-sm:    4px;
+
+  --p1: #ef4444; --p1-bg: #fef2f2; --p1-border: #fca5a5;
+  --p2: #f97316; --p2-bg: #fff7ed; --p2-border: #fdba74;
+  --p3: #eab308; --p3-bg: #fefce8; --p3-border: #fde047;
+  --p4: #6b7280; --p4-bg: #f9fafb; --p4-border: #d1d5db;
+
+  --s-new:       #3b82f6;
+  --s-inprogress:#8b5cf6;
+  --s-handedoff: #06b6d4;
+  --s-waiting:   #f59e0b;
+  --s-done:      #22c55e;
+  --s-repeating: #ec4899;
+}
+
+[data-theme="dark"] {
+  --bg-primary:   #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary:  #334155;
+  --bg-card:      #1e293b;
+  --border:       #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary:#94a3b8;
+  --text-muted:   #64748b;
+  --shadow:       0 1px 3px rgba(0,0,0,0.40);
+  --shadow-md:    0 4px 8px rgba(0,0,0,0.40);
+  --p1-bg:#2d1515; --p1-border:#7f1d1d;
+  --p2-bg:#2d1a0e; --p2-border:#7c2d12;
+  --p3-bg:#2d2708; --p3-border:#713f12;
+  --p4-bg:#1e293b; --p4-border:#475569;
+}
+
+/* =================================================================
+   RESET & BASE
+   ================================================================= */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  font-size:14px;background:var(--bg-secondary);color:var(--text-primary);min-height:100vh}
+button{cursor:pointer;font-family:inherit;font-size:13px;border:none;
+  border-radius:var(--radius-sm);padding:5px 10px;transition:opacity .15s,background .15s}
+button:hover{opacity:.85}
+input,select,textarea{font-family:inherit;font-size:13px;background:var(--bg-primary);
+  color:var(--text-primary);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:6px 10px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:#3b82f6}
+
+/* =================================================================
+   HEADER
+   ================================================================= */
+#header{position:sticky;top:0;z-index:100;height:52px;background:var(--bg-primary);
+  border-bottom:1px solid var(--border);box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:8px;padding:0 14px}
+#app-title{font-size:17px;font-weight:700;white-space:nowrap;letter-spacing:-.5px}
+#quick-add-form{display:flex;align-items:center;gap:6px;flex:1;max-width:560px}
+#quick-add-input{flex:1;height:32px}
+#quick-add-priority{width:68px;height:32px}
+#quick-add-btn{height:32px;background:#3b82f6;color:#fff;white-space:nowrap;padding:0 12px}
+.hspacer{flex:1}
+#save-status{font-size:11px;white-space:nowrap;color:var(--text-muted)}
+#save-status.saved{color:#22c55e}
+#save-status.saving{color:var(--p3)}
+#save-status.error{color:var(--p1)}
+.hbtn{height:32px;background:var(--bg-tertiary);color:var(--text-secondary);
+  border:1px solid var(--border);padding:0 10px;white-space:nowrap}
+.hbtn.active{background:#3b82f6;color:#fff;border-color:#3b82f6}
+
+/* =================================================================
+   SUMMARY BAR
+   ================================================================= */
+#summary-bar{display:flex;align-items:center;gap:6px;padding:5px 14px;
+  background:var(--bg-primary);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sum-label{font-size:12px;color:var(--text-muted);margin-right:2px}
+.sum-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;
+  border-radius:20px;font-weight:500;background:var(--bg-tertiary);
+  color:var(--text-secondary);border:1px solid var(--border)}
+.sum-chip .n{font-weight:700;font-size:13px}
+
+/* =================================================================
+   BULK BAR
+   ================================================================= */
+#bulk-bar{display:none;align-items:center;gap:8px;padding:7px 14px;
+  background:#eff6ff;border-bottom:1px solid #bfdbfe}
+[data-theme="dark"] #bulk-bar{background:#1e3a5f;border-bottom-color:#1d4ed8}
+#bulk-bar.visible{display:flex}
+#bulk-count{font-weight:600;color:#1d4ed8;white-space:nowrap}
+[data-theme="dark"] #bulk-count{color:#93c5fd}
+.bbtn{height:28px;background:var(--bg-primary);border:1px solid var(--border);
+  color:var(--text-primary);padding:0 8px}
+#bulk-cancel{margin-left:auto;background:transparent;color:var(--text-secondary)}
+
+/* =================================================================
+   MAIN / LIST VIEW
+   ================================================================= */
+#main{padding:12px 14px;max-width:1400px;margin:0 auto}
+.pgroup{margin-bottom:14px}
+.pgroup-hdr{display:flex;align-items:center;gap:8px;padding:5px 0;margin-bottom:4px;
+  cursor:pointer;user-select:none}
+.pgroup-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;
+  letter-spacing:.5px}
+.pgroup-count{font-size:12px;color:var(--text-muted)}
+.pgroup-chevron{margin-left:auto;color:var(--text-muted);font-size:11px;transition:transform .2s}
+.pgroup.collapsed .pgroup-chevron{transform:rotate(-90deg)}
+.pgroup.collapsed .tlist{display:none}
+.tlist{display:flex;flex-direction:column;gap:3px}
+
+/* Task row */
+.trow{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg-card);
+  border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;
+  transition:box-shadow .15s,border-color .15s}
+.trow:hover{box-shadow:var(--shadow-md);border-color:#94a3b8}
+.trow.p1{border-left:3px solid var(--p1);background:var(--p1-bg)}
+.trow.p2{border-left:3px solid var(--p2);background:var(--p2-bg)}
+.trow.p3{border-left:3px solid var(--p3);background:var(--p3-bg)}
+.trow.p4{border-left:3px solid var(--p4);background:var(--p4-bg)}
+.trow-cb{flex-shrink:0;width:15px;height:15px;accent-color:#3b82f6}
+.trow-pri{flex-shrink:0;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;
+  letter-spacing:.5px;min-width:30px;text-align:center}
+.trow-status{flex-shrink:0;font-size:11px;padding:2px 8px;border-radius:20px;
+  font-weight:500;white-space:nowrap}
+.trow-title{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow-tags{display:flex;gap:3px;flex-wrap:wrap}
+.ttag{font-size:11px;padding:1px 6px;background:var(--bg-tertiary);
+  border:1px solid var(--border);border-radius:20px;color:var(--text-secondary);white-space:nowrap}
+.trow-source{font-size:12px;color:var(--text-secondary);white-space:nowrap;
+  max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.trow-link{flex-shrink:0;color:#3b82f6;font-size:13px;text-decoration:none;opacity:.7}
+.trow-link:hover{opacity:1}
+.trow-time{flex-shrink:0;font-size:12px;font-weight:600;white-space:nowrap;
+  min-width:76px;text-align:right}
+.trow-time.urgent{color:var(--p1)}
+.trow-time.warning{color:var(--p2)}
+.trow-time.caution{color:var(--p3)}
+.trow-time.normal{color:var(--text-muted)}
+.trow-time.overdue{color:var(--p1);font-weight:700}
+.trow-actions{flex-shrink:0;display:flex;gap:3px}
+.tact{background:transparent;color:var(--text-muted);padding:2px 5px;
+  border-radius:var(--radius-sm);font-size:13px;border:1px solid transparent}
+.tact:hover{background:var(--bg-tertiary);color:var(--text-primary);
+  border-color:var(--border);opacity:1}
+.tact-done{color:#22c55e}
+.tact-done:hover{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;opacity:1}
+[data-theme="dark"] .tact-done:hover{background:#0a2e1a;border-color:#16a34a}
+.tact-reopen{color:#3b82f6}
+.tact-reopen:hover{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;opacity:1}
+[data-theme="dark"] .tact-reopen:hover{background:#1e3a5f;border-color:#3b82f6}
+
+/* Closed tasks — uniform grey regardless of their priority */
+.trow.closed-row{background:var(--bg-tertiary);border-left-color:var(--border);opacity:.75}
+[data-theme="dark"] .trow.closed-row{background:var(--bg-secondary)}
+
+/* =================================================================
+   KANBAN VIEW
+   ================================================================= */
+#kanban-view{display:none;gap:10px;overflow-x:auto;padding-bottom:8px}
+#kanban-view.visible{display:flex}
+.kcol{flex:0 0 270px;background:var(--bg-tertiary);border-radius:var(--radius);
+  padding:10px;display:flex;flex-direction:column;gap:7px}
+.kcol-hdr{display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:6px;border-bottom:1px solid var(--border)}
+.kcol-title{font-weight:600;font-size:13px}
+.kcol-count{font-size:12px;color:var(--text-muted)}
+.kcard{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:8px 10px;cursor:pointer;transition:box-shadow .15s}
+.kcard:hover{box-shadow:var(--shadow-md)}
+.kcard.p1{border-left:3px solid var(--p1)}
+.kcard.p2{border-left:3px solid var(--p2)}
+.kcard.p3{border-left:3px solid var(--p3)}
+.kcard.p4{border-left:3px solid var(--p4)}
+.kcard-title{font-weight:500;font-size:13px;margin-bottom:5px;color:var(--text-primary)}
+.kcard-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+/* =================================================================
+   EMPTY STATE
+   ================================================================= */
+.empty{text-align:center;padding:48px 16px;color:var(--text-muted)}
+.empty p{font-size:15px;margin-top:8px}
+
+/* =================================================================
+   CLOSED SECTION
+   ================================================================= */
+#closed-section{margin-top:18px;padding-top:14px;border-top:2px dashed var(--border)}
+#closed-hdr{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+  color:var(--text-secondary);margin-bottom:8px}
+#closed-hdr h3{font-size:13px;font-weight:600}
+
+/* =================================================================
+   MODAL
+   ================================================================= */
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:500;align-items:center;justify-content:center}
+.backdrop.visible{display:flex}
+.modal{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow-md);width:560px;max-width:calc(100vw - 32px);
+  max-height:calc(100vh - 64px);overflow-y:auto;padding:20px}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:transparent;color:var(--text-muted);font-size:18px;padding:2px 8px}
+.fgrid{display:grid;gap:11px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fgroup{display:flex;flex-direction:column;gap:4px}
+.fgroup label{font-size:12px;font-weight:600;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.5px}
+.fgroup input,.fgroup select,.fgroup textarea{width:100%}
+textarea{resize:vertical;min-height:68px}
+.hint{font-size:11px;color:var(--text-muted)}
+.esc-row{display:grid;grid-template-columns:auto 64px 80px auto;align-items:center;
+  gap:6px;font-size:12px}
+.esc-row select{height:28px;padding:0 4px}
+#repeat-opts,#esc-opts{background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px;display:flex;flex-direction:column;gap:8px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;
+  padding-top:12px;border-top:1px solid var(--border)}
+.btn-primary{background:#3b82f6;color:#fff}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-ghost{background:transparent;color:var(--text-secondary);border:1px solid var(--border)}
+
+/* =================================================================
+   SETTINGS MODAL
+   ================================================================= */
+.set-section{margin-bottom:16px}
+.set-section h3{font-size:12px;font-weight:700;text-transform:uppercase;
+  color:var(--text-muted);letter-spacing:.5px;margin-bottom:8px}
+.source-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.src-chip{display:flex;align-items:center;gap:4px;padding:3px 8px;
+  background:var(--bg-tertiary);border:1px solid var(--border);
+  border-radius:20px;font-size:12px}
+.src-rm{background:transparent;color:var(--text-muted);padding:0 2px;
+  font-size:14px;line-height:1}
+.src-rm:hover{color:var(--p1);opacity:1}
+.src-add{display:flex;gap:6px}
+
+/* =================================================================
+   BADGE COLOUR HELPERS
+   ================================================================= */
+.bp1{background:var(--p1-bg);color:var(--p1);border:1px solid var(--p1-border)}
+.bp2{background:var(--p2-bg);color:var(--p2);border:1px solid var(--p2-border)}
+.bp3{background:var(--p3-bg);color:var(--p3);border:1px solid var(--p3-border)}
+.bp4{background:var(--p4-bg);color:var(--p4);border:1px solid var(--p4-border)}
+
+.bs-new       {background:#eff6ff;color:var(--s-new);      border:1px solid #bfdbfe}
+.bs-inprogress{background:#f5f3ff;color:var(--s-inprogress);border:1px solid #ddd6fe}
+.bs-handedoff {background:#ecfeff;color:var(--s-handedoff); border:1px solid #a5f3fc}
+.bs-waiting   {background:#fffbeb;color:var(--s-waiting);   border:1px solid #fde68a}
+.bs-done      {background:#f0fdf4;color:var(--s-done);      border:1px solid #bbf7d0}
+.bs-repeating {background:#fdf4ff;color:var(--s-repeating); border:1px solid #f5d0fe}
+
+[data-theme="dark"] .bs-new       {background:#1e3a5f;border-color:#1d4ed8}
+[data-theme="dark"] .bs-inprogress{background:#2e1a5e;border-color:#7c3aed}
+[data-theme="dark"] .bs-handedoff {background:#0c2d3e;border-color:#0891b2}
+[data-theme="dark"] .bs-waiting   {background:#2d1f07;border-color:#d97706}
+[data-theme="dark"] .bs-done      {background:#0a2e1a;border-color:#16a34a}
+[data-theme="dark"] .bs-repeating {background:#2d0d3d;border-color:#a21caf}
+
+/* =================================================================
+   SCROLLBAR (Chromium / Brave / Edge)
+   ================================================================= */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+
+/* =================================================================
+   REPEATING REMINDER PULSE
+   ================================================================= */
+@keyframes remind-pulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px rgba(236,72,153,.4)}}
+.remind-pulse{animation:remind-pulse 2s ease-in-out 3}
+
+/* =================================================================
+   WARNING BANNER — shown until disk auto-save is configured
+   ================================================================= */
+#save-banner{display:none;align-items:center;gap:10px;padding:7px 14px;
+  background:#fffbeb;border-bottom:2px solid #fde68a;font-size:13px;
+  color:#92400e}
+[data-theme="dark"] #save-banner{background:#2d1f07;border-bottom-color:#d97706;color:#fde68a}
+#save-banner.visible{display:flex}
+#save-banner a{color:#1d4ed8;cursor:pointer;font-weight:600;text-decoration:underline}
+[data-theme="dark"] #save-banner a{color:#93c5fd}
+#save-banner-close{margin-left:auto;background:transparent;color:inherit;
+  font-size:16px;padding:0 4px;opacity:.6}
+#save-banner-close:hover{opacity:1}
+
+/* =================================================================
+   DARK MODE — calendar / time picker icon visibility fix
+   The browser renders a dark icon by default; invert it in dark mode.
+   ================================================================= */
+[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) opacity(.7);
+  cursor: pointer;
+}
+
+/* =================================================================
+   NOTIFICATION WARNING BANNER
+   ================================================================= */
+#notif-banner{display:none;align-items:center;gap:10px;padding:7px 14px;
+  background:#fef2f2;border-bottom:2px solid #fca5a5;font-size:13px;color:#991b1b}
+[data-theme="dark"] #notif-banner{background:#2d1515;border-bottom-color:#7f1d1d;color:#fca5a5}
+#notif-banner.visible{display:flex}
+#notif-banner a{color:#1d4ed8;cursor:pointer;font-weight:600;text-decoration:underline}
+[data-theme="dark"] #notif-banner a{color:#93c5fd}
+#notif-banner-close{margin-left:auto;background:transparent;color:inherit;
+  font-size:16px;padding:0 4px;opacity:.6}
+#notif-banner-close:hover{opacity:1}
+
+/* =================================================================
+   CLOSED TASK LOCK NOTICE inside the edit modal
+   ================================================================= */
+#form-lock-notice{padding:8px 10px;border-radius:var(--radius-sm);
+  background:var(--p3-bg);border:1px solid var(--p3-border);
+  color:#92400e;font-size:12px;font-weight:500}
+[data-theme="dark"] #form-lock-notice{color:#fde047}
+
+/* =================================================================
+   TASK TIMESTAMPS at the bottom of the edit modal
+   ================================================================= */
+#task-timestamps{border-top:1px solid var(--border);padding-top:8px;margin-top:4px;
+  display:flex;flex-direction:column;gap:3px}
+#task-timestamps span{font-size:11px;color:var(--text-muted);font-family:monospace}
+
+/* =================================================================
+   ESCALATION WARNING inside the edit modal
+   ================================================================= */
+#f-esc-warn{display:none;padding:6px 10px;border-radius:var(--radius-sm);
+  background:var(--p1-bg);border:1px solid var(--p1-border);
+  color:var(--p1);font-size:12px;font-weight:500}
+#f-esc-warn.visible{display:block}
+
+/* =================================================================
+   TAG SUGGESTIONS PANEL
+   ================================================================= */
+.tags-suggest{display:none;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tags-suggest.visible{display:flex}
+.ts-chip{font-size:11px;padding:2px 8px;background:var(--bg-tertiary);
+  border:1px solid var(--border);border-radius:20px;cursor:pointer;
+  color:var(--text-secondary);user-select:none}
+.ts-chip:hover{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8;opacity:1}
+[data-theme="dark"] .ts-chip:hover{background:#1e3a5f;border-color:#3b82f6;color:#93c5fd}
+
+/* =================================================================
+   KANBAN — drag & drop + move buttons
+   ================================================================= */
+.kcol.drag-over{background:color-mix(in srgb, var(--bg-tertiary) 70%, #3b82f6 30%);
+  outline:2px dashed #3b82f6}
+.kcard{cursor:grab}
+.kcard.dragging{opacity:.4;cursor:grabbing}
+.kcard-actions{display:flex;justify-content:flex-end;gap:3px;margin-top:6px}
+.kmv{background:transparent;color:var(--text-muted);font-size:12px;padding:1px 6px;
+  border:1px solid var(--border);border-radius:var(--radius-sm)}
+.kmv:hover{background:var(--bg-secondary);color:var(--text-primary);opacity:1}
+.kmv.kmv-done{color:#22c55e}
+.kmv.kmv-done:hover{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;opacity:1}
+[data-theme="dark"] .kmv.kmv-done:hover{background:#0a2e1a;border-color:#16a34a}
+
+/* =================================================================
+   IN-PAGE TOAST NOTIFICATIONS
+   Always visible — no browser permission needed, works on file://
+   ================================================================= */
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;
+  display:flex;flex-direction:column;gap:7px;align-items:flex-end;pointer-events:none}
+.toast{padding:10px 14px;border-radius:var(--radius);box-shadow:var(--shadow-md);
+  font-size:13px;max-width:320px;word-break:break-word;pointer-events:auto;
+  background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);
+  animation:toast-in .22s ease;cursor:pointer;line-height:1.4}
+.toast.t-info {border-left:3px solid #3b82f6}
+.toast.t-warn {border-left:3px solid var(--p2)}
+.toast.t-alert{border-left:3px solid var(--p1)}
+@keyframes toast-in {from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes toast-out{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(110%)}}
+.toast.toast-hiding{animation:toast-out .22s ease forwards}
+
+/* =================================================================
+   SORT BAR — list-view sort controls
+   ================================================================= */
+#sort-bar{display:none;align-items:center;gap:4px;padding:3px 14px;
+  background:var(--bg-primary);border-bottom:1px solid var(--border);
+  font-size:11px;color:var(--text-muted)}
+#sort-bar.visible{display:flex}
+#sort-bar .sort-label{font-weight:600;margin-right:2px}
+#sort-bar .hbtn{height:22px;font-size:11px;padding:0 8px}
+
+/* =================================================================
+   URGENCY BADGES — time-to-deadline threshold indicators
+   ================================================================= */
+.urg-badge{font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;
+  letter-spacing:.2px;flex-shrink:0;white-space:nowrap}
+.urg-yellow{background:#fef9c3;color:#854d0e;border:1px solid #fde047}
+.urg-orange{background:#ffedd5;color:#9a3412;border:1px solid #fb923c}
+.urg-red   {background:#fee2e2;color:#7f1d1d;border:1px solid #f87171}
+[data-theme="dark"] .urg-yellow{background:#2d2708;color:#fde047;border-color:#713f12}
+[data-theme="dark"] .urg-orange{background:#2d1a0e;color:#fb923c;border-color:#c2410c}
+[data-theme="dark"] .urg-red   {background:#2d1515;color:#f87171;border-color:#7f1d1d}
+
+/* =================================================================
+   OVERDUE VISUAL CUE — pulsing border glow on overdue tasks
+   ================================================================= */
+@keyframes overdue-glow{
+  0%,100%{box-shadow:var(--shadow),0 0 0 2px rgba(239,68,68,.55)}
+  50%    {box-shadow:var(--shadow),0 0 0 2px rgba(239,68,68,.12)}
+}
+.trow.overdue-row {animation:overdue-glow 2s ease-in-out infinite}
+.kcard.overdue-card{animation:overdue-glow 2s ease-in-out infinite}
+.overdue-flag{flex-shrink:0;font-size:11px;font-weight:900;color:var(--p1);padding:0 2px;
+  letter-spacing:.5px}
+
+/* =================================================================
+   KANBAN — closed tasks section below columns
+   ================================================================= */
+#kanban-closed-section{margin-top:18px;padding-top:14px;
+  border-top:2px dashed var(--border);display:none}
+#kanban-closed-section.visible{display:block}
+#kanban-closed-hdr{display:flex;align-items:center;gap:8px;cursor:pointer;
+  user-select:none;color:var(--text-secondary);margin-bottom:8px}
+#kanban-closed-hdr h3{font-size:13px;font-weight:600}
+
+/* =================================================================
+   LANGUAGE SELECTOR BUTTONS
+   ================================================================= */
+.lang-btn{transition:border-color .15s,box-shadow .15s}
+.lang-btn.active{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.35)}
+
+/* =================================================================
+   WATERMARK
+   ================================================================= */
+#watermark{position:fixed;bottom:8px;left:12px;font-size:10px;pointer-events:none;
+  user-select:none;z-index:50;color:var(--text-muted);opacity:.22;font-style:italic}
+[data-theme="dark"] #watermark{opacity:.13}
+</style>
+</head>
+<body>
+
+<!-- ===============================================================
+     HEADER
+     =============================================================== -->
+<div id="header">
+  <div id="app-title">🎯 Triage</div>
+
+  <!-- Quick-add: type a title, pick priority, press Enter -->
+  <form id="quick-form" onsubmit="quickAdd(event)">
+    <input  type="text" id="qa-input" data-i18n-placeholder="qa_placeholder"
+            placeholder="Quick add… (Enter to save)" autocomplete="off">
+    <select id="qa-pri">
+      <option value="P4">P4</option>
+      <option value="P3">P3</option>
+      <option value="P2" selected>P2</option>
+      <option value="P1">P1</option>
+    </select>
+    <button type="submit" id="quick-add-btn" data-i18n="btn_qa_add">+ Add</button>
+  </form>
+  <button class="hbtn btn-primary" onclick="openAdd()" style="white-space:nowrap"
+          data-i18n="btn_new_task">＋ New Task</button>
+
+  <div class="hspacer"></div>
+
+  <span id="save-status" title="Last saved to disk">●</span>
+  <button class="hbtn" id="btn-save" onclick="saveFileTrigger()" title="Save to JSON file"
+          data-i18n="btn_save">💾 Save</button>
+  <button class="hbtn" onclick="loadFromFile()" title="Load from JSON file"
+          data-i18n="btn_load">📂 Load</button>
+  <button class="hbtn" id="btn-closed"  onclick="toggleClosed()" data-i18n="btn_show_closed">Show Closed</button>
+  <button class="hbtn" id="btn-view"    onclick="toggleView()" data-i18n="btn_kanban">Kanban</button>
+  <button class="hbtn" id="btn-theme"   onclick="toggleTheme()">🌙</button>
+  <button class="hbtn" onclick="openSettings()" data-i18n="btn_settings">⚙ Settings</button>
+</div>
+
+<!-- ===============================================================
+     SUMMARY BAR
+     =============================================================== -->
+<div id="summary-bar"></div>
+
+<!-- ===============================================================
+     SAVE BANNER — visible until auto-save file is configured
+     =============================================================== -->
+<!-- ===============================================================
+     NOTIFICATION BANNER — shown when desktop notifications are blocked
+     =============================================================== -->
+<div id="notif-banner">
+  <span id="notif-banner-msg"></span>
+  <button id="notif-banner-close" onclick="dismissNotifBanner()" title="Dismiss">✕</button>
+</div>
+
+<div id="save-banner">
+  <span data-i18n="save_banner_text">⚠ Data is saved in browser storage (IndexedDB).</span>
+  <a onclick="saveFileTrigger()" data-i18n="save_banner_link">Choose a file</a>
+  <span data-i18n="save_banner_text2">to enable automatic disk backup every 60 seconds.</span>
+  <button id="save-banner-close" onclick="dismissBanner()" title="Dismiss">✕</button>
+</div>
+
+<!-- ===============================================================
+     BULK ACTION BAR  (hidden until tasks are selected)
+     =============================================================== -->
+<div id="bulk-bar">
+  <span id="bulk-count">0 selected</span>
+
+  <select id="blk-status">
+    <option value="" data-i18n="blk_status_placeholder">— Status —</option>
+    <option value="new" data-i18n="status_new">New</option>
+    <option value="inprogress" data-i18n="status_inprogress">In Progress</option>
+    <option value="handedoff" data-i18n="status_handedoff">Handed Off</option>
+    <option value="waiting" data-i18n="status_waiting">Waiting</option>
+    <option value="done" data-i18n="status_done">Done</option>
+  </select>
+  <button class="bbtn" onclick="bulkStatus()" data-i18n="btn_apply">Apply</button>
+
+  <select id="blk-pri">
+    <option value="" data-i18n="blk_pri_placeholder">— Priority —</option>
+    <option value="P1">P1</option>
+    <option value="P2">P2</option>
+    <option value="P3">P3</option>
+    <option value="P4">P4</option>
+  </select>
+  <button class="bbtn" onclick="bulkPriority()" data-i18n="btn_apply">Apply</button>
+
+  <input type="datetime-local" id="blk-due" style="height:28px">
+  <button class="bbtn" onclick="bulkDue()" data-i18n="btn_set_due">Set Due</button>
+
+  <button class="bbtn btn-danger" onclick="bulkDelete()" data-i18n="btn_delete_bulk">🗑 Delete</button>
+  <button id="bulk-cancel" class="bbtn" onclick="clearSelection()" data-i18n="btn_cancel">✕ Cancel</button>
+</div>
+
+<!-- ===============================================================
+     SORT BAR — list view only
+     =============================================================== -->
+<div id="sort-bar">
+  <span class="sort-label" data-i18n="sort_label">Sort:</span>
+  <button class="hbtn active" id="sort-pri" onclick="setSort('priority')" data-i18n="sort_priority">▼ Priority</button>
+  <button class="hbtn"        id="sort-dl"  onclick="setSort('deadline')" data-i18n="sort_deadline">⏱ Deadline</button>
+</div>
+
+<!-- ===============================================================
+     MAIN CONTENT
+     =============================================================== -->
+<div id="main">
+  <div id="list-view"></div>
+  <div id="kanban-view"></div>
+  <div id="kanban-closed-section"></div>
+</div>
+
+<div id="watermark">Created by ZalanSzatai with the help of Claude</div>
+
+<!-- ===============================================================
+     TASK MODAL  (add / edit)
+     =============================================================== -->
+<div class="backdrop" id="task-bd" onclick="bdClose(event,'task-bd')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="task-modal-title">Add Task</div>
+      <button class="modal-close" onclick="closeTaskModal()">✕</button>
+    </div>
+
+    <div class="fgrid">
+      <!-- Closed task lock notice — hidden for new/active tasks -->
+      <div id="form-lock-notice" style="display:none"
+           data-i18n-html="lock_notice_html">
+        🔒 This task is closed. Change the <strong>Status</strong> field to reopen it before editing.
+      </div>
+
+      <!-- Title -->
+      <div class="fgroup">
+        <label data-i18n="label_title">Title *</label>
+        <input type="text" id="f-title" data-i18n-placeholder="title_placeholder"
+               placeholder="Task title" required>
+      </div>
+
+      <!-- Source + Status -->
+      <div class="frow">
+        <div class="fgroup">
+          <label data-i18n="label_source">Source</label>
+          <input type="text" id="f-source" list="src-dl"
+                 data-i18n-placeholder="source_placeholder"
+                 placeholder="e.g. JIRA, ServiceNow…" autocomplete="off">
+          <datalist id="src-dl"></datalist>
+        </div>
+        <div class="fgroup">
+          <label data-i18n="label_status">Status</label>
+          <select id="f-status" onchange="onStatusChange()">
+            <option value="new" data-i18n="status_new">New</option>
+            <option value="inprogress" data-i18n="status_inprogress">In Progress</option>
+            <option value="handedoff" data-i18n="status_handedoff">Handed Off</option>
+            <option value="waiting" data-i18n="status_waiting">Waiting</option>
+            <option value="repeating" data-i18n="status_repeating">Repeating</option>
+            <option value="done" data-i18n="status_done">Done</option>
+            <option value="cancelled" data-i18n="status_cancelled_full">Cancelled (stop recurrence)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Priority + Due Date -->
+      <div class="frow">
+        <div class="fgroup">
+          <label data-i18n="label_base_priority">Base Priority</label>
+          <select id="f-pri">
+            <option value="P1" data-i18n="pri_p1">P1 — Production / Leader</option>
+            <option value="P2" selected data-i18n="pri_p2">P2 — Important non-prod</option>
+            <option value="P3" data-i18n="pri_p3">P3 — Test / Low importance</option>
+            <option value="P4" data-i18n="pri_p4">P4 — Backlog / Dev</option>
+          </select>
+        </div>
+        <div class="fgroup">
+          <label data-i18n="label_due">Due Date / Time</label>
+          <input type="datetime-local" id="f-due">
+          <span class="hint" data-i18n="hint_no_deadline">Leave empty = no deadline</span>
+        </div>
+      </div>
+
+      <!-- URL + Handed Off To -->
+      <div class="frow">
+        <div class="fgroup">
+          <label data-i18n="label_url">Link (URL)</label>
+          <input type="url" id="f-url" data-i18n-placeholder="url_placeholder"
+                 placeholder="https://…">
+        </div>
+        <div class="fgroup">
+          <label data-i18n="label_hto">Handed Off To</label>
+          <input type="text" id="f-hto" data-i18n-placeholder="hto_placeholder"
+                 placeholder="Name / team">
+        </div>
+      </div>
+
+      <!-- Tags — free text + clickable suggestion chips from existing tags -->
+      <div class="fgroup">
+        <label data-i18n="label_tags">Tags</label>
+        <input type="text" id="f-tags" data-i18n-placeholder="tags_placeholder"
+               placeholder="comma-separated: oracle, prod, urgent"
+               autocomplete="off" oninput="renderTagSuggestions()">
+        <div class="tags-suggest" id="tags-suggest"></div>
+        <span class="hint" data-i18n="tags_hint">Separate with commas · click a chip below to add an existing tag</span>
+      </div>
+
+      <!-- Notes -->
+      <div class="fgroup">
+        <label data-i18n="label_notes">Notes</label>
+        <textarea id="f-notes" data-i18n-placeholder="notes_placeholder"
+                  placeholder="Optional notes…"></textarea>
+      </div>
+
+      <!-- Repeat settings (shown only when status = repeating) -->
+      <div class="fgroup" id="repeat-section" style="display:none">
+        <label data-i18n="label_repeat">Repeat Settings</label>
+        <div id="repeat-opts">
+          <div class="frow">
+            <div class="fgroup">
+              <label data-i18n="label_frequency">Frequency</label>
+              <select id="f-rtype" onchange="renderRepeatExtra()">
+                <option value="daily" data-i18n="repeat_daily">Daily</option>
+                <option value="weekly" data-i18n="repeat_weekly">Weekly (set day)</option>
+                <option value="monthly-date" data-i18n="repeat_monthly_date">Monthly (exact date)</option>
+                <option value="monthly-weekday" data-i18n="repeat_monthly_weekday">Monthly (Nth weekday)</option>
+                <option value="every-n" data-i18n="repeat_every_n">Every N days</option>
+              </select>
+            </div>
+            <div id="repeat-extra"></div>
+          </div>
+        </div>
+        <p id="f-completed-hint" class="hint" style="margin-top:5px"></p>
+      </div>
+
+      <!-- Escalation: master allow toggle + optional per-task thresholds -->
+      <div class="fgroup">
+        <label data-i18n="label_escalation">Escalation</label>
+        <!-- Master toggle — uncheck to freeze this task at its base priority regardless of deadline -->
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:6px">
+          <input type="checkbox" id="f-esc-allow" onchange="toggleEscSection()">
+          <span data-i18n="esc_allow_label">Auto-escalate this task based on deadline</span>
+        </label>
+        <div id="esc-section">
+          <!-- Custom thresholds — shown when the user wants per-task values instead of global defaults -->
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="f-esc-on" onchange="toggleEscOpts()">
+            <span data-i18n="esc_custom_label">Use custom thresholds (overrides global defaults)</span>
+          </label>
+          <div id="esc-opts" style="display:none;margin-top:6px">
+            <div class="esc-row">
+              <span data-i18n="esc_p4p3">P4 → P3 when less than</span>
+              <input type="number" id="f-e43" min="1" value="48">
+              <select id="f-e43u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+              <span data-i18n="esc_remaining">remaining</span>
+            </div>
+            <div class="esc-row">
+              <span data-i18n="esc_p3p2">P3 → P2 when less than</span>
+              <input type="number" id="f-e32" min="1" value="24">
+              <select id="f-e32u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+              <span data-i18n="esc_remaining">remaining</span>
+            </div>
+            <div class="esc-row">
+              <span data-i18n="esc_p2p1">P2 → P1 when less than</span>
+              <input type="number" id="f-e21" min="1" value="3">
+              <select id="f-e21u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+              <span data-i18n="esc_remaining">remaining</span>
+            </div>
+            <span class="hint" data-i18n="esc_hint">Escalation only bumps UP — never lower than base priority.</span>
+          </div>
+        </div>
+      </div>
+      <!-- Timestamps — visible only when editing an existing task -->
+      <div id="task-timestamps" style="display:none">
+        <span id="ts-created"></span>
+        <span id="ts-updated"></span>
+        <span id="ts-closed"></span>
+      </div>
+    </div><!-- /fgrid -->
+
+    <!-- Shown when effective priority differs from base priority due to deadline escalation -->
+    <div id="f-esc-warn"></div>
+
+    <div class="modal-footer">
+      <button class="btn-danger" id="modal-del-btn" onclick="deleteEditing()"
+              style="display:none" data-i18n="btn_delete">🗑 Delete</button>
+      <button class="btn-ghost"  onclick="closeTaskModal()" data-i18n="btn_cancel_plain">Cancel</button>
+      <button class="btn-primary" id="modal-save-btn" onclick="saveTask()"
+              data-i18n="btn_save_task">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===============================================================
+     SETTINGS MODAL
+     =============================================================== -->
+<div class="backdrop" id="set-bd" onclick="bdClose(event,'set-bd')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" data-i18n="settings_title">Settings</div>
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_lang_title">Language</h3>
+      <div style="display:flex;gap:8px">
+        <button class="hbtn lang-btn active" data-lang="en" onclick="setLang('en')" style="font-size:18px;padding:4px 10px" title="English">🇬🇧</button>
+        <button class="hbtn lang-btn"        data-lang="hu" onclick="setLang('hu')" style="font-size:18px;padding:4px 10px" title="Magyar">🇭🇺</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_sources_title">Task Sources</h3>
+      <div class="source-list" id="src-chips"></div>
+      <div class="src-add">
+        <input type="text" id="new-src" data-i18n-placeholder="set_source_placeholder"
+               placeholder="Add new source…" style="flex:1">
+        <button class="btn-primary" onclick="addSource()" data-i18n="btn_add">Add</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_tags_title">Tags</h3>
+      <div class="source-list" id="tag-chips"></div>
+      <div class="src-add">
+        <input type="text" id="new-tag" data-i18n-placeholder="set_tag_placeholder"
+               placeholder="Add new tag…" style="flex:1"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();addTag()}">
+        <button class="btn-primary" onclick="addTag()" data-i18n="btn_add">Add</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_cleanup_title">Closed Task Cleanup</h3>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px"
+         data-i18n="set_cleanup_desc">
+        Permanently delete done and cancelled tasks older than the specified number of days.
+      </p>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span style="font-size:13px" data-i18n="set_cleanup_older">Delete closed tasks older than</span>
+        <input type="number" id="s-purge-days" min="1" max="3650" style="width:64px" value="30">
+        <span style="font-size:13px" data-i18n="set_cleanup_days">days</span>
+        <button class="btn-danger" onclick="purgeClosedTasks(true)" data-i18n="set_cleanup_now">🗑 Delete Now</button>
+        <span id="purge-result" style="font-size:12px;color:var(--text-muted)"></span>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+        <input type="checkbox" id="s-purge-auto">
+        <span data-i18n="set_cleanup_auto">Run automatically on page load</span>
+      </label>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_autosave_title">Auto-Save to File</h3>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px"
+         data-i18n-html="set_autosave_html">
+        Choose a JSON file once — Triage writes to it every 60 seconds automatically.<br>
+        Requires Chromium served via <strong>localhost</strong> — run
+        <code>triage-server.ps1</code> then open <code>http://localhost:8080/triage.html</code>.
+      </p>
+      <p id="fsa-status-label" style="font-size:12px;margin-bottom:8px"></p>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" onclick="pickSaveFile()" data-i18n="btn_choose_file">📁 Choose File…</button>
+        <button class="btn-ghost"   onclick="clearFileHandle()" data-i18n="btn_clear">Clear</button>
+      </div>
+      <p id="file-path-label" style="font-size:11px;color:var(--text-muted);margin-top:6px"></p>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_notif_title">Notifications</h3>
+      <button class="btn-primary" onclick="reqNotif()" data-i18n="btn_req_perm">Request Permission</button>
+      <span id="notif-status" style="font-size:12px;color:var(--text-muted);margin-left:8px"></span>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set_esc_title">Default Escalation Thresholds</h3>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px"
+         data-i18n="set_esc_desc">
+        Applied to tasks without custom escalation rules.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="esc-row">
+          <span data-i18n="esc_p4p3">P4 → P3 when less than</span><input type="number" id="s-e43" min="1">
+          <select id="s-e43u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+          <span data-i18n="esc_remaining">remaining</span>
+        </div>
+        <div class="esc-row">
+          <span data-i18n="esc_p3p2">P3 → P2 when less than</span><input type="number" id="s-e32" min="1">
+          <select id="s-e32u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+          <span data-i18n="esc_remaining">remaining</span>
+        </div>
+        <div class="esc-row">
+          <span data-i18n="esc_p2p1">P2 → P1 when less than</span><input type="number" id="s-e21" min="1">
+          <select id="s-e21u"><option value="minutes" data-i18n="unit_min">min</option><option value="hours" selected data-i18n="unit_hrs">hrs</option><option value="days" data-i18n="unit_days">days</option></select>
+          <span data-i18n="esc_remaining">remaining</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-ghost"    onclick="closeSettings()" data-i18n="btn_cancel_plain">Cancel</button>
+      <button class="btn-primary"  onclick="saveSettings()" data-i18n="btn_save_settings">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input — fallback for browsers where File System Access API is unavailable -->
+<input type="file" id="file-input" accept=".json" style="display:none" onchange="handleFileInput(event)">
+
+<!-- In-page toast notification container — works without browser permission on any protocol -->
+<div id="toast-container"></div>
+
+<!-- ===============================================================
+     JAVASCRIPT
+     =============================================================== -->
+<script>
+'use strict';
+
+/* ==============================================================
+   CONSTANTS
+   ============================================================== */
+const STATUSES = {
+  new:        { label: 'New',         cls: 'bs-new'        },
+  inprogress: { label: 'In Progress', cls: 'bs-inprogress' },
+  handedoff:  { label: 'Handed Off',  cls: 'bs-handedoff'  },
+  waiting:    { label: 'Waiting',     cls: 'bs-waiting'    },
+  repeating:  { label: 'Repeating',   cls: 'bs-repeating'  },
+  done:       { label: 'Done',        cls: 'bs-done'       },
+  cancelled:  { label: 'Cancelled',   cls: 'bs-done'       },
+};
+const PRI_ORDER    = ['P1','P2','P3','P4'];
+const ACTIVE_STS   = ['new','inprogress','handedoff','waiting','repeating'];
+const CLOSED_STS   = ['done','cancelled'];
+// Order used for ◀ ▶ move buttons on non-repeating kanban cards
+const KANBAN_ORDER = ['new','inprogress','handedoff','waiting','done'];
+const LS_DATA      = 'triage_data';
+const LS_THEME     = 'triage_theme';
+
+// File System Access API availability — works on Chromium served over https:// or localhost.
+// On file:// (local HTML), Brave may block it depending on version/flags.
+// Fallback: standard <input type="file"> for load, Blob download for save.
+// Fields locked when editing a closed task (status field is intentionally excluded)
+const LOCKABLE_FIELDS = [
+  'f-title','f-pri','f-source','f-url','f-hto','f-notes',
+  'f-tags','f-due','f-esc-allow','f-esc-on',
+  'f-e43','f-e43u','f-e32','f-e32u','f-e21','f-e21u','f-rtype',
+];
+
+function setFormLocked(locked) {
+  LOCKABLE_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = locked;
+  });
+  // Also cover dynamically rendered repeat-extra inputs
+  document.querySelectorAll('#repeat-extra input, #repeat-extra select')
+    .forEach(el => { el.disabled = locked; });
+  const notice = document.getElementById('form-lock-notice');
+  if (locked) { notice.innerHTML = T('lock_notice_html'); notice.style.display = ''; }
+  else          notice.style.display = 'none';
+  document.getElementById('modal-save-btn').disabled = locked;
+}
+
+const HAS_FSA = typeof window.showSaveFilePicker === 'function'
+             && typeof window.showOpenFilePicker  === 'function';
+
+/* ==============================================================
+   STATE
+   ============================================================== */
+/* ==============================================================
+   TRANSLATIONS — English (en) + Hungarian (hu)
+   T(key, vars) is the lookup helper. Missing keys fall back to en,
+   then to the key name itself.  vars = { n: 3, s: 's', ... }
+   ============================================================== */
+const TRANSLATIONS = {
+  en: {
+    // Header
+    qa_placeholder:'Quick add… (Enter to save)', btn_qa_add:'+ Add',
+    btn_new_task:'＋ New Task', btn_save:'💾 Save', btn_load:'📂 Load',
+    btn_show_closed:'Show Closed', btn_hide_closed:'Hide Closed',
+    btn_kanban:'Kanban', btn_list:'List', btn_settings:'⚙ Settings',
+    // Summary bar
+    sum_status:'Status:',
+    // Save banner
+    save_banner_text:'⚠ Data is saved in browser storage (IndexedDB).',
+    save_banner_link:'Choose a file',
+    save_banner_text2:'to enable automatic disk backup every 60 seconds.',
+    // Bulk bar
+    bulk_selected:'{n} selected', blk_status_placeholder:'— Status —',
+    blk_pri_placeholder:'— Priority —', btn_apply:'Apply',
+    btn_set_due:'Set Due', btn_delete_bulk:'🗑 Delete', btn_cancel:'✕ Cancel',
+    // Sort bar
+    sort_label:'Sort:', sort_priority:'▼ Priority', sort_deadline:'⏱ Deadline',
+    // Statuses
+    status_new:'New', status_inprogress:'In Progress', status_handedoff:'Handed Off',
+    status_waiting:'Waiting', status_repeating:'Repeating', status_done:'Done',
+    status_cancelled:'Cancelled', status_cancelled_full:'Cancelled (stop recurrence)',
+    // Priorities
+    pri_p1:'P1 — Production / Leader', pri_p2:'P2 — Important non-prod',
+    pri_p3:'P3 — Test / Low importance', pri_p4:'P4 — Backlog / Dev',
+    // Task modal
+    modal_add_task:'Add Task', modal_edit_task:'Edit Task',
+    lock_notice_html:'🔒 This task is closed. Change the <strong>Status</strong> field to reopen it before editing.',
+    label_title:'Title *', title_placeholder:'Task title',
+    label_source:'Source', source_placeholder:'e.g. JIRA, ServiceNow…',
+    label_status:'Status', label_base_priority:'Base Priority',
+    label_due:'Due Date / Time', hint_no_deadline:'Leave empty = no deadline',
+    label_url:'Link (URL)', url_placeholder:'https://…',
+    label_hto:'Handed Off To', hto_placeholder:'Name / team',
+    label_tags:'Tags', tags_placeholder:'comma-separated: oracle, prod, urgent',
+    tags_hint:'Separate with commas · click a chip below to add an existing tag',
+    label_notes:'Notes', notes_placeholder:'Optional notes…',
+    label_repeat:'Repeat Settings', label_frequency:'Frequency',
+    repeat_daily:'Daily', repeat_weekly:'Weekly (set day)',
+    repeat_monthly_date:'Monthly (exact date)',
+    repeat_monthly_weekday:'Monthly (Nth weekday)', repeat_every_n:'Every N days',
+    label_escalation:'Escalation',
+    esc_allow_label:'Auto-escalate this task based on deadline',
+    esc_custom_label:'Use custom thresholds (overrides global defaults)',
+    esc_p4p3:'P4 → P3 when less than', esc_p3p2:'P3 → P2 when less than',
+    esc_p2p1:'P2 → P1 when less than', esc_remaining:'remaining',
+    unit_min:'min', unit_hrs:'hrs', unit_days:'days',
+    esc_hint:'Escalation only bumps UP — never lower than base priority.',
+    btn_delete:'🗑 Delete', btn_save_task:'Save Task',
+    ts_created:'Created:', ts_modified:'Modified:', ts_closed:'Closed:',
+    // Repeat extra
+    repeat_dow:'Day of Week', repeat_mday:'Day of Month',
+    repeat_ord:'Occurrence', repeat_wd:'Weekday', repeat_n:'Every N Days',
+    day_sun:'Sunday', day_mon:'Monday', day_tue:'Tuesday', day_wed:'Wednesday',
+    day_thu:'Thursday', day_fri:'Friday', day_sat:'Saturday',
+    ord_1:'1st', ord_2:'2nd', ord_3:'3rd', ord_4:'4th', ord_5:'5th',
+    // Settings
+    settings_title:'Settings', set_sources_title:'Task Sources',
+    set_source_placeholder:'Add new source…', set_tags_title:'Tags',
+    set_tag_placeholder:'Add new tag…', btn_add:'Add',
+    set_cleanup_title:'Closed Task Cleanup',
+    set_cleanup_desc:'Permanently delete done and cancelled tasks older than the specified number of days.',
+    set_cleanup_older:'Delete closed tasks older than', set_cleanup_days:'days',
+    set_cleanup_now:'🗑 Delete Now', set_cleanup_auto:'Run automatically on page load',
+    set_autosave_title:'Auto-Save to File',
+    set_autosave_html:'Choose a JSON file once — Triage writes to it every 60 seconds automatically.<br>Requires Chromium served via <strong>localhost</strong> — run <code>triage-server.ps1</code> then open <code>http://localhost:8080/triage.html</code>.',
+    btn_choose_file:'📁 Choose File…', btn_clear:'Clear',
+    set_notif_title:'Notifications', btn_req_perm:'Request Permission',
+    set_esc_title:'Default Escalation Thresholds',
+    set_esc_desc:'Applied to tasks without custom escalation rules.',
+    set_lang_title:'Language', btn_cancel_plain:'Cancel',
+    btn_save_settings:'Save Settings',
+    // Empty state
+    empty_tasks:'No tasks yet. Use the quick-add bar or press <strong>N</strong>.',
+    // List / Kanban dynamic
+    task_singular:'task', task_plural:'tasks',
+    closed_header:'Closed ({n})',
+    act_reopen:'↺ Reopen', act_reopen_title:'Reopen as New',
+    act_done_title:'Mark as Done', act_edit_title:'Edit', act_delete_title:'Delete',
+    kanban_done:'✓ Done', kanban_cancel:'✕ Cancel',
+    kanban_iter_title:'Complete this iteration — resets for next cycle',
+    kanban_cancel_title:'Permanently cancel this recurring task',
+    kanban_left:'Move left', kanban_right:'Move right',
+    // Urgency badge titles
+    urg_3h_title:'Less than 3 hours remaining',
+    urg_6h_title:'Less than 6 hours remaining',
+    urg_24h_title:'Less than 24 hours remaining',
+    urg_3h:'< 3h', urg_6h:'< 6h', urg_24h:'< 24h',
+    // Time
+    time_overdue:'OVERDUE',
+    // Escalation warn
+    esc_warn:'⚠ Displayed as {ep} in the list (escalated from {base} — {time}).',
+    esc_deadline_passed:'deadline passed',
+    esc_pri_title:'Base: {base} — escalated to {ep} due to deadline',
+    // Notifications / banners
+    notif_not_supported:'🔔 Desktop notifications are not supported in this browser — deadline alerts will not fire.',
+    notif_blocked_html:'🔔 Notifications are <strong>blocked</strong>. In Brave: click the 🦁 icon → Site settings → Notifications → Allow. In Chrome/Edge: click the 🔒 icon → Notifications → Allow. Then refresh the page.',
+    notif_default_html:'🔔 Deadline alerts require notification permission. <a onclick="reqNotif()">Click here to enable</a>.',
+    notif_granted:'✓ Enabled', notif_denied:'✗ Blocked',
+    notif_not_requested:'Not requested yet',
+    notif_denied_status:'✗ Blocked by browser. See the banner at the top for instructions.',
+    notif_req_denied:'✗ Denied — see banner for instructions.',
+    notif_not_supported_short:'Not supported in this browser.',
+    // FSA
+    fsa_unavailable_html:'⚠ File System Access API not available on this page.<br>Open via <strong>http://localhost:8080/triage.html</strong> (run triage-server.ps1), then try again. If already on localhost, Brave may be blocking it — click the 🦁 icon → <em>Fingerprinting blocking</em> → <strong>Allow all fingerprinting</strong> for this page.',
+    fsa_active:'✓ Auto-save active — writing to file every 60 seconds.',
+    fsa_ready:'✓ File System Access available. Click "Choose File…" to enable auto-save.',
+    // Save display
+    save_synced:'● Synced', save_browser:'● Browser',
+    save_synced_title:'File configured, waiting for first write',
+    save_browser_title:'Saved to IndexedDB — no disk file configured',
+    save_stale_title:'Last disk save was {n} minutes ago — consider saving again',
+    save_time_title:'Last saved to disk at {time}',
+    // Confirms & alerts
+    confirm_delete_task:'Delete this task? This cannot be undone.',
+    confirm_delete_bulk:'Delete {n} task(s)? This cannot be undone.',
+    confirm_purge:'Permanently delete all done/cancelled tasks closed more than {n} day{plural} ago? This cannot be undone.',
+    alert_title_required:'Title is required.',
+    load_failed:'Load failed: {msg}', load_invalid:'Invalid file: {msg}',
+    // Toasts
+    toast_closed_title:'Task is closed',
+    toast_closed_body:'Change the Status to reopen the task before saving changes.',
+    toast_save_err:'Save file error',
+    toast_cleanup_title:'Cleanup',
+    toast_cleanup_body:'Auto-removed {n} closed task{plural} older than {days} days.',
+    // Purge result
+    purge_deleted:'Deleted {n} task{plural}.',
+    purge_nothing:'Nothing to delete.',
+    // Escalation notifications
+    notif_esc_title:'Triage – Priority escalated to {pri}',
+    notif_esc_body:'"{title}" bumped to {pri} — deadline approaching.',
+    notif_repeat_title:'Triage – Repeating Reminder',
+    notif_repeat_body:'"{title}" is due soon.',
+    notif_saved_title:'Triage – {title}',
+    notif_saved_body:'Priority escalated to {ep} (base: {base}) — {time}.',
+    // Completed badge
+    completed_n:'Completed {n} time{plural}',
+  },
+  hu: {
+    // Header
+    qa_placeholder:'Gyors hozzáadás… (Enter a mentéshez)', btn_qa_add:'+ Hozzáad',
+    btn_new_task:'＋ Új feladat', btn_save:'💾 Mentés', btn_load:'📂 Betöltés',
+    btn_show_closed:'Lezártak mutatása', btn_hide_closed:'Lezártak elrejtése',
+    btn_kanban:'Kanban', btn_list:'Lista', btn_settings:'⚙ Beállítások',
+    // Summary bar
+    sum_status:'Állapot:',
+    // Save banner
+    save_banner_text:'⚠ Az adatok böngésző tárhelyen vannak (IndexedDB).',
+    save_banner_link:'Válassz fájlt',
+    save_banner_text2:'az automatikus mentés engedélyezéséhez (60 mp-enként).',
+    // Bulk bar
+    bulk_selected:'{n} kiválasztva', blk_status_placeholder:'— Állapot —',
+    blk_pri_placeholder:'— Prioritás —', btn_apply:'Alkalmaz',
+    btn_set_due:'Határidő beáll.', btn_delete_bulk:'🗑 Törlés', btn_cancel:'✕ Mégse',
+    // Sort bar
+    sort_label:'Rendezés:', sort_priority:'▼ Prioritás', sort_deadline:'⏱ Határidő',
+    // Statuses
+    status_new:'Új', status_inprogress:'Folyamatban', status_handedoff:'Átadva',
+    status_waiting:'Várakozás', status_repeating:'Ismétlődő', status_done:'Kész',
+    status_cancelled:'Törölve', status_cancelled_full:'Törölve (ismétlés leállítva)',
+    // Priorities
+    pri_p1:'P1 — Éles / Vezető', pri_p2:'P2 — Fontos, nem éles',
+    pri_p3:'P3 — Teszt / Alacsony', pri_p4:'P4 — Várólistán / Fejlesztés',
+    // Task modal
+    modal_add_task:'Feladat hozzáadása', modal_edit_task:'Feladat szerkesztése',
+    lock_notice_html:'🔒 Ez a feladat le van zárva. Szerkesztés előtt változtasd meg az <strong>Állapot</strong> mezőt.',
+    label_title:'Cím *', title_placeholder:'Feladat címe',
+    label_source:'Forrás', source_placeholder:'pl. JIRA, ServiceNow…',
+    label_status:'Állapot', label_base_priority:'Alap prioritás',
+    label_due:'Határidő / Időpont', hint_no_deadline:'Üres = nincs határidő',
+    label_url:'Hivatkozás (URL)', url_placeholder:'https://…',
+    label_hto:'Átadva nekik', hto_placeholder:'Név / csapat',
+    label_tags:'Címkék', tags_placeholder:'vesszővel: oracle, prod, sürgős',
+    tags_hint:'Vesszővel elválasztva · kattints egy chipre a meglévő hozzáadásához',
+    label_notes:'Megjegyzések', notes_placeholder:'Opcionális megjegyzések…',
+    label_repeat:'Ismétlés beállításai', label_frequency:'Gyakoriság',
+    repeat_daily:'Naponta', repeat_weekly:'Heti (nap megadásával)',
+    repeat_monthly_date:'Havi (pontos dátum)',
+    repeat_monthly_weekday:'Havi (n-edik hétköznap)', repeat_every_n:'Minden N. napon',
+    label_escalation:'Eszkaláció',
+    esc_allow_label:'Automatikus eszkaláció határidő alapján',
+    esc_custom_label:'Egyedi küszöbértékek (felülírja az alapértéket)',
+    esc_p4p3:'P4 → P3, ha kevesebb mint', esc_p3p2:'P3 → P2, ha kevesebb mint',
+    esc_p2p1:'P2 → P1, ha kevesebb mint', esc_remaining:'van hátra',
+    unit_min:'perc', unit_hrs:'óra', unit_days:'nap',
+    esc_hint:'Az eszkaláció csak FELFELÉ lép — soha nem alacsonyabb az alap prioritásnál.',
+    btn_delete:'🗑 Törlés', btn_save_task:'Feladat mentése',
+    ts_created:'Létrehozva:', ts_modified:'Módosítva:', ts_closed:'Lezárva:',
+    // Repeat extra
+    repeat_dow:'Hét napja', repeat_mday:'Hónap napja',
+    repeat_ord:'Előfordulás', repeat_wd:'Hétköznap', repeat_n:'Minden N. nap',
+    day_sun:'Vasárnap', day_mon:'Hétfő', day_tue:'Kedd', day_wed:'Szerda',
+    day_thu:'Csütörtök', day_fri:'Péntek', day_sat:'Szombat',
+    ord_1:'1.', ord_2:'2.', ord_3:'3.', ord_4:'4.', ord_5:'5.',
+    // Settings
+    settings_title:'Beállítások', set_sources_title:'Feladat forrásai',
+    set_source_placeholder:'Új forrás hozzáadása…', set_tags_title:'Címkék',
+    set_tag_placeholder:'Új címke hozzáadása…', btn_add:'Hozzáad',
+    set_cleanup_title:'Lezárt feladatok törlése',
+    set_cleanup_desc:'Véglegesen törli a kész és törölt feladatokat, amelyek régebbiek a megadott napszámnál.',
+    set_cleanup_older:'Lezárt feladatok törlése, ha régebbiek mint', set_cleanup_days:'nap',
+    set_cleanup_now:'🗑 Törlés most', set_cleanup_auto:'Automatikus futtatás oldalbetöltéskor',
+    set_autosave_title:'Automatikus mentés fájlba',
+    set_autosave_html:'Válassz egyszer egy JSON fájlt — Triage 60 mp-enként automatikusan ír bele.<br>Chromium szükséges <strong>localhost</strong>-on — futtasd a <code>triage-server.ps1</code>-et, majd nyisd meg: <code>http://localhost:8080/triage.html</code>.',
+    btn_choose_file:'📁 Fájl kiválasztása…', btn_clear:'Törlés',
+    set_notif_title:'Értesítések', btn_req_perm:'Engedély kérése',
+    set_esc_title:'Alapértelmezett eszkalációs küszöbök',
+    set_esc_desc:'Olyan feladatokra vonatkozik, amelyeknek nincs egyedi szabálya.',
+    set_lang_title:'Nyelv', btn_cancel_plain:'Mégse',
+    btn_save_settings:'Beállítások mentése',
+    // Empty state
+    empty_tasks:'Még nincs feladat. Használd a gyors hozzáadást vagy nyomj <strong>N</strong>-t.',
+    // List / Kanban dynamic
+    task_singular:'feladat', task_plural:'feladat',
+    closed_header:'Lezárva ({n})',
+    act_reopen:'↺ Újranyit', act_reopen_title:'Újranyitás Újként',
+    act_done_title:'Megjelölés késznek', act_edit_title:'Szerkesztés', act_delete_title:'Törlés',
+    kanban_done:'✓ Kész', kanban_cancel:'✕ Mégse',
+    kanban_iter_title:'Iteráció befejezése — visszaáll a következő ciklusra',
+    kanban_cancel_title:'Ismétlődő feladat végleges törlése',
+    kanban_left:'Balra', kanban_right:'Jobbra',
+    // Urgency badge titles
+    urg_3h_title:'Kevesebb mint 3 óra van hátra',
+    urg_6h_title:'Kevesebb mint 6 óra van hátra',
+    urg_24h_title:'Kevesebb mint 24 óra van hátra',
+    urg_3h:'< 3ó', urg_6h:'< 6ó', urg_24h:'< 24ó',
+    // Time
+    time_overdue:'LEJÁRT',
+    // Escalation warn
+    esc_warn:'⚠ A listában {ep} jelenik meg (eszkalálva {base}-ről — {time}).',
+    esc_deadline_passed:'határidő lejárt',
+    esc_pri_title:'Alap: {base} — eszkalálva {ep}-re a határidő miatt',
+    // Notifications / banners
+    notif_not_supported:'🔔 Az asztali értesítések nem támogatottak ebben a böngészőben.',
+    notif_blocked_html:'🔔 Az értesítések <strong>blokkolva</strong> vannak. Brave-ben: kattints a 🦁 ikonra → Oldal beállításai → Értesítések → Engedélyezés. Chrome/Edge: kattints a 🔒 ikonra → Értesítések → Engedélyezés. Frissítsd az oldalt.',
+    notif_default_html:'🔔 A határidő-riasztásokhoz értesítési engedély szükséges. <a onclick="reqNotif()">Kattints ide az engedélyezéshez</a>.',
+    notif_granted:'✓ Engedélyezve', notif_denied:'✗ Blokkolva',
+    notif_not_requested:'Még nem kérve',
+    notif_denied_status:'✗ A böngésző blokkolta. Lásd a fenti sávot.',
+    notif_req_denied:'✗ Megtagadva — lásd a sávot az utasításokért.',
+    notif_not_supported_short:'Nem támogatott ebben a böngészőben.',
+    // FSA
+    fsa_unavailable_html:'⚠ Fájlrendszer-hozzáférési API nem elérhető.<br>Nyisd meg a <strong>http://localhost:8080/triage.html</strong> címen (futtasd a triage-server.ps1-et), majd próbáld újra. Ha már localhost-on vagy, a Brave blokkolhatja — kattints a 🦁 ikonra → <em>Ujjlenyomat-blokkolás</em> → <strong>Minden ujjlenyomat engedélyezése</strong>.',
+    fsa_active:'✓ Automatikus mentés aktív — 60 mp-enként ír a fájlba.',
+    fsa_ready:'✓ Fájlrendszer-hozzáférés elérhető. Kattints a "Fájl kiválasztása…" gombra.',
+    // Save display
+    save_synced:'● Szinkronizált', save_browser:'● Böngésző',
+    save_synced_title:'Fájl konfigurálva, vár az első írásra',
+    save_browser_title:'IndexedDB-be mentve — nincs lemezes fájl',
+    save_stale_title:'Az utolsó mentés {n} perce volt — fontold meg az újramentést',
+    save_time_title:'Utoljára mentve: {time}',
+    // Confirms & alerts
+    confirm_delete_task:'Törölni ezt a feladatot? Ez nem vonható vissza.',
+    confirm_delete_bulk:'{n} feladat törlése? Ez nem vonható vissza.',
+    confirm_purge:'Véglegesen törli az összes kész/törölt feladatot, amely több mint {n} napja lett lezárva? Ez nem vonható vissza.',
+    alert_title_required:'A cím megadása kötelező.',
+    load_failed:'Betöltés sikertelen: {msg}', load_invalid:'Érvénytelen fájl: {msg}',
+    // Toasts
+    toast_closed_title:'A feladat le van zárva',
+    toast_closed_body:'Módosítás előtt változtasd az Állapotot a feladat újranyitásához.',
+    toast_save_err:'Mentési hiba',
+    toast_cleanup_title:'Tisztítás',
+    toast_cleanup_body:'{n} lezárt feladat automatikusan törölve ({days} napnál régebbiek).',
+    // Purge result
+    purge_deleted:'{n} feladat törölve.',
+    purge_nothing:'Nincs törölhető feladat.',
+    // Escalation notifications
+    notif_esc_title:'Triage – Prioritás eszkalálva: {pri}',
+    notif_esc_body:'"{title}" {pri}-re emelve — közeledik a határidő.',
+    notif_repeat_title:'Triage – Ismétlési emlékeztető',
+    notif_repeat_body:'"{title}" hamarosan esedékes.',
+    notif_saved_title:'Triage – {title}',
+    notif_saved_body:'Prioritás eszkalálva {ep}-re (alap: {base}) — {time}.',
+    // Completed badge
+    completed_n:'{n} alkalommal teljesítve',
+  },
+};
+
+function T(key, vars) {
+  const lang = (typeof S !== 'undefined' && S.settings && S.settings.lang) || 'en';
+  let str = (TRANSLATIONS[lang] && TRANSLATIONS[lang][key] !== undefined)
+    ? TRANSLATIONS[lang][key]
+    : (TRANSLATIONS.en[key] !== undefined ? TRANSLATIONS.en[key] : key);
+  if (vars) for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, v);
+  return str;
+}
+
+function setLang(lang) {
+  S.settings.lang = lang;
+  document.documentElement.lang = lang === 'hu' ? 'hu' : 'en';
+  // Static text nodes
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = T(el.getAttribute('data-i18n'));
+  });
+  // Placeholder attributes
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = T(el.getAttribute('data-i18n-placeholder'));
+  });
+  // innerHTML for elements with embedded HTML tags
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = T(el.getAttribute('data-i18n-html'));
+  });
+  // Dynamic buttons whose text depends on state
+  const bv = document.getElementById('btn-view');
+  if (bv) bv.textContent = S.ui.view === 'kanban' ? T('btn_list') : T('btn_kanban');
+  const bc = document.getElementById('btn-closed');
+  if (bc) bc.textContent = S.ui.showClosed ? T('btn_hide_closed') : T('btn_show_closed');
+  // Language flag button active state
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === lang));
+  // Re-render so JS-generated strings update too
+  renderAll();
+}
+
+const S = {
+  tasks: [],
+  settings: { sources: [], tags: [], purgeDays: 30, purgeAuto: false, lang: 'en', e43: 48, e43u: 'hours', e32: 24, e32u: 'hours', e21: 3, e21u: 'hours' },
+  ui:    { view: 'list', showClosed: false, sel: new Set(), sort: 'priority' },
+  file:  { handle: null, name: null, everSaved: false, lastSavedAt: null },
+  editId: null,
+  notifOk: false,
+  bannerDismissed: false,
+  notifBannerDismissed: false,
+  dragTaskId: null,
+  diskDirty: false,  // true when tasks have changed since last disk save / export
+};
+
+/* ==============================================================
+   UTILITIES
+   ============================================================== */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+
+// Convert a stored UTC ISO date string to a local datetime-local input value.
+// datetime-local inputs always work in LOCAL time. Using .toISOString().slice(0,16)
+// would return UTC and cause the displayed time to shift by the user's timezone offset.
+function toLocalDT(isoStr) {
+  if (!isoStr) return '';
+  const d   = new Date(isoStr);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}` +
+         `T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Escape HTML to prevent XSS when inserting dynamic content
+function h(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Format a UTC ISO string as local "YYYY-MM-DD HH:MM" for display
+function fmtDateTime(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// Ensure external URLs always have a protocol so the browser does not treat
+// them as relative paths (e.g. "jira/TICKET-1" → "https://jira/TICKET-1").
+function safeHref(url) {
+  if (!url) return '#';
+  return /^https?:\/\//i.test(url) ? url : 'https://' + url;
+}
+
+/* ==============================================================
+   PERSISTENCE — IndexedDB (primary) + localStorage (fallback)
+   IndexedDB stores more data and works on file:// and localhost.
+   localStorage is kept as a secondary backup written on every save.
+   ============================================================== */
+const IDB_NAME  = 'triageDB';
+const IDB_STORE = 'data';
+const IDB_KEY   = 'state';
+let   _idb      = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (_idb) { resolve(_idb); return; }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = e => {
+      e.target.result.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = e => { _idb = e.target.result; resolve(_idb); };
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+// Fire-and-forget async write to IndexedDB
+function idbSave(payload) {
+  openDB().then(db => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
+  }).catch(err => console.warn('IndexedDB save failed', err));
+}
+
+// Returns a Promise that resolves with the stored data object, or null
+function idbLoad() {
+  return openDB().then(db => new Promise((resolve, reject) => {
+    const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(IDB_KEY);
+    req.onsuccess = e => resolve(e.target.result || null);
+    req.onerror   = e => reject(e.target.error);
+  }));
+}
+
+// Persist to IndexedDB + localStorage backup, then update the UI
+function persist() {
+  const payload = { tasks: S.tasks, settings: S.settings };
+  idbSave(payload);
+  try { localStorage.setItem(LS_DATA, JSON.stringify(payload)); } catch(e) {/* quota — ignore */}
+  S.diskDirty = true;  // mark as not yet written to disk file
+  setStatus('saved');
+}
+
+// Load data: try IndexedDB first, fall back to localStorage.
+// Returns a Promise — must be awaited before renderAll().
+async function loadData() {
+  try {
+    const d = await idbLoad();
+    if (d) {
+      if (d.tasks)    S.tasks    = d.tasks;
+      if (d.settings) Object.assign(S.settings, d.settings);
+      return;
+    }
+  } catch(e) { console.warn('IndexedDB load failed, falling back to localStorage', e); }
+  // Fallback: localStorage
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_DATA) || '{}');
+    if (d.tasks)    S.tasks    = d.tasks;
+    if (d.settings) Object.assign(S.settings, d.settings);
+  } catch(e) { console.warn('localStorage load failed', e); }
+}
+
+/* ==============================================================
+   PERSISTENCE — File System Access API + fallback
+   FSA (showSaveFilePicker / showOpenFilePicker):
+     Works in Chrome, Edge, Brave when served over https:// or localhost.
+     On file:// (local HTML) Brave may block it — HAS_FSA will be false.
+   Fallback:
+     Save → Blob download (browser "Save As" dialog).
+     Load → hidden <input type="file"> element.
+   TODO: Firefox — FileSystemFileHandle.createWritable() is not supported.
+         Future path: IndexedDB storage + manual export button.
+   ============================================================== */
+async function pickSaveFile() {
+  if (!HAS_FSA) { downloadJson(); return; }
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'triage-data.json',
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+    });
+    S.file.handle     = handle;
+    S.file.name       = handle.name;
+    S.file.everSaved  = true;
+    document.getElementById('file-path-label').textContent = '📄 ' + handle.name;
+    await writeFile();
+    updateSaveBanner();
+    updateFsaStatusLabel();
+  } catch(e) {
+    if (e.name === 'AbortError') return; // user cancelled — not an error
+    // Surface the real error so it is visible rather than silent
+    const msg = e.message || String(e);
+    showToast(T('toast_save_err'), msg, 't-alert', 10000);
+    console.error('showSaveFilePicker failed:', e);
+  }
+}
+
+async function writeFile() {
+  if (!S.file.handle) return;
+  try {
+    setStatus('saving');
+    const w = await S.file.handle.createWritable();
+    await w.write(JSON.stringify({ tasks: S.tasks, settings: S.settings }, null, 2));
+    await w.close();
+    S.file.lastSavedAt = new Date();
+    S.diskDirty = false;  // successfully written to disk
+    updateSaveDisplay();
+  } catch(e) { setStatus('error'); console.error(e); }
+}
+
+// Save button: open FSA dialog on first click (or fallback download)
+async function saveFileTrigger() {
+  if (HAS_FSA) {
+    if (!S.file.handle) await pickSaveFile();
+    else                await writeFile();
+  } else {
+    downloadJson();
+  }
+}
+
+// Fallback save: trigger a browser "Save As" download of the JSON
+function downloadJson() {
+  const blob = new Blob(
+    [JSON.stringify({ tasks: S.tasks, settings: S.settings }, null, 2)],
+    { type: 'application/json' }
+  );
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href     = url;
+  a.download = S.file.name || 'triage-data.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  S.file.everSaved   = true;
+  S.file.lastSavedAt = new Date();
+  S.diskDirty = false;  // exported to disk
+  updateSaveBanner();
+  updateSaveDisplay();
+}
+
+function clearFileHandle() {
+  S.file.handle    = null;
+  S.file.name      = null;
+  S.file.everSaved = false;
+  document.getElementById('file-path-label').textContent = '';
+  updateSaveBanner();
+  updateFsaStatusLabel();
+}
+
+function updateFsaStatusLabel() {
+  const el = document.getElementById('fsa-status-label');
+  if (!el) return;
+  if (!HAS_FSA) {
+    el.innerHTML    = T('fsa_unavailable_html');
+    el.style.color  = 'var(--p1)';
+  } else if (S.file.handle) {
+    el.textContent  = T('fsa_active');
+    el.style.color  = '#22c55e';
+  } else {
+    el.textContent  = T('fsa_ready');
+    el.style.color  = 'var(--p3)';
+  }
+}
+
+// Load: FSA picker if available, otherwise trigger hidden <input type="file">
+async function loadFromFile() {
+  if (HAS_FSA) {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+      });
+      const text   = await (await handle.getFile()).text();
+      const parsed = JSON.parse(text);
+      if (parsed.tasks)    S.tasks    = parsed.tasks;
+      if (parsed.settings) Object.assign(S.settings, parsed.settings);
+      // Store handle so subsequent auto-saves write to the same file
+      S.file.handle    = handle;
+      S.file.name      = handle.name;
+      S.file.everSaved = true;
+      document.getElementById('file-path-label').textContent = '📄 ' + handle.name;
+      persist();
+      updateSaveBanner();
+      renderAll();
+    } catch(e) { if (e.name !== 'AbortError') alert(T('load_failed', {msg: e.message})); }
+  } else {
+    document.getElementById('file-input').click();
+  }
+}
+
+// Fallback load: called when the hidden file input fires
+function handleFileInput(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const parsed = JSON.parse(evt.target.result);
+      if (parsed.tasks)    S.tasks    = parsed.tasks;
+      if (parsed.settings) Object.assign(S.settings, parsed.settings);
+      S.file.name      = file.name;
+      S.file.everSaved = true;
+      persist();
+      updateSaveBanner();
+      renderAll();
+    } catch(err) { alert(T('load_invalid', {msg: err.message})); }
+  };
+  reader.readAsText(file);
+  e.target.value = ''; // reset so the same file can be re-loaded
+}
+
+/* ==============================================================
+   SAVE BANNER — shown until disk save is configured
+   ============================================================== */
+function updateSaveBanner() {
+  const show = !S.bannerDismissed && !S.file.everSaved;
+  document.getElementById('save-banner').classList.toggle('visible', show);
+}
+
+function dismissBanner() {
+  S.bannerDismissed = true;
+  updateSaveBanner();
+}
+
+function setStatus(st) {
+  const el = document.getElementById('save-status');
+  if (st === 'saving') { el.className = 'saving'; el.textContent = '… Saving'; return; }
+  if (st === 'error')  { el.className = 'error';  el.textContent = '⚠ Error';  return; }
+  updateSaveDisplay(); // 'saved' — fall through to timestamp display
+}
+
+// Show last-saved timestamp, or a fallback label if no disk save has been made yet.
+// Adds a staleness warning when the last disk save is older than 5 minutes.
+// Called after every successful save and every 60 seconds to keep the display current.
+function updateSaveDisplay() {
+  const el = document.getElementById('save-status');
+  if (!S.file.lastSavedAt) {
+    el.className   = '';
+    el.textContent = S.file.handle ? T('save_synced') : T('save_browser');
+    el.title       = S.file.handle ? T('save_synced_title') : T('save_browser_title');
+    return;
+  }
+  const d       = S.file.lastSavedAt;
+  const pad     = n => String(n).padStart(2, '0');
+  const minsAgo = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (minsAgo >= 5) {
+    el.className   = 'error';
+    el.textContent = `💾 ${pad(d.getHours())}:${pad(d.getMinutes())} ⚠ ${minsAgo}m ago`;
+    el.title       = T('save_stale_title', {n: minsAgo});
+  } else {
+    el.className   = 'saved';
+    el.textContent = `💾 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    el.title       = T('save_time_title', {time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`});
+  }
+}
+
+/* ==============================================================
+   MAIN TICK — every 60 seconds
+   Handles: auto-save, escalation notifications, repeating tasks, re-render.
+   Single interval so nothing fires twice per minute.
+   ============================================================== */
+setInterval(async () => {
+  persist();
+  if (S.file.handle) await writeFile();
+  updateSaveDisplay();
+  checkEscalationNotifs();
+  processRepeating();
+  renderAll();
+}, 60_000);
+
+/* ==============================================================
+   PRIORITY ESCALATION ENGINE
+   Effective priority = max(basePriority, deadline-driven escalation).
+   "max" = most urgent: P1 > P2 > P3 > P4.
+   Repeating tasks do not escalate — they use their own reminder cycle.
+   Per-task: esc.allow=false disables escalation entirely for that task.
+   ============================================================== */
+
+// Convert a threshold value + unit to milliseconds
+function toMs(v, unit) {
+  if (unit === 'minutes') return v * 60_000;
+  if (unit === 'days')    return v * 86_400_000;
+  return v * 3_600_000; // default: hours
+}
+
+function effectivePri(task) {
+  // Escalation disabled for this task — always use base priority
+  if (task.esc && task.esc.allow === false) return task.basePri;
+  if (task.status === 'repeating' || !task.dueDate) return task.basePri;
+
+  const msLeft = new Date(task.dueDate) - Date.now();
+
+  // Use per-task custom thresholds if set, otherwise fall back to global settings
+  const useCustom = task.esc && task.esc.on;
+  const e = useCustom ? task.esc : S.settings;
+
+  let driven;
+  if      (msLeft < toMs(e.e21, e.e21u)) driven = 'P1';
+  else if (msLeft < toMs(e.e32, e.e32u)) driven = 'P2';
+  else if (msLeft < toMs(e.e43, e.e43u)) driven = 'P3';
+  else                                    driven = 'P4';
+
+  // Only bump UP toward P1 — never lower than base
+  const bi = PRI_ORDER.indexOf(task.basePri);
+  const di = PRI_ORDER.indexOf(driven);
+  return PRI_ORDER[Math.min(bi, di)];
+}
+
+/* ==============================================================
+   REPEATING TASK ENGINE
+   ============================================================== */
+
+// Calculate the next due date from a reference date
+function nextIterDate(task, from = new Date()) {
+  const r = task.repeat;
+  if (!r) return null;
+  const d = new Date(from);
+  if (r.type === 'daily') {
+    d.setDate(d.getDate() + 1); return d;
+  }
+  if (r.type === 'every-n') {
+    d.setDate(d.getDate() + (r.n || 1)); return d;
+  }
+  if (r.type === 'weekly') {
+    let diff = (r.dow ?? 1) - d.getDay();
+    if (diff <= 0) diff += 7;
+    d.setDate(d.getDate() + diff); return d;
+  }
+  if (r.type === 'monthly-date') {
+    d.setDate(r.mday ?? 1);
+    if (d <= from) d.setMonth(d.getMonth() + 1);
+    return d;
+  }
+  if (r.type === 'monthly-weekday') {
+    return nthWeekday(from, r.ord ?? 1, r.wd ?? 1);
+  }
+  return null;
+}
+
+// Returns the Date of the Nth occurrence of weekDay (0=Sun) in the month after fromDate
+function nthWeekday(from, n, wd) {
+  const d = new Date(from);
+  d.setDate(1); d.setMonth(d.getMonth() + 1);
+  let count = 0;
+  for (let i = 0; i < 31; i++) {
+    if (d.getDay() === wd && ++count === n) return d;
+    d.setDate(d.getDate() + 1);
+    if (d.getDate() === 1) break; // overflowed into next month
+  }
+  return d;
+}
+
+// When should the reminder fire for a repeating task?
+function repeatReminderAt(task) {
+  if (!task.dueDate || !task.repeat) return null;
+  const due = new Date(task.dueDate);
+  const t   = task.repeat.type;
+  if (t === 'daily') {
+    // Remind at 16:00 the day before
+    const r = new Date(due); r.setDate(r.getDate()-1); r.setHours(16,0,0,0); return r;
+  }
+  if (t === 'weekly' || t === 'every-n') {
+    return new Date(due.getTime() - 24 * 3_600_000); // 1 day before
+  }
+  // monthly variants: 1 week before
+  return new Date(due.getTime() - 7 * 24 * 3_600_000);
+}
+
+// Process all repeating tasks: fire reminders, auto-close overdue ones and spawn next iteration
+function processRepeating() {
+  const now = Date.now();
+  let changed = false;
+  S.tasks.forEach(task => {
+    if (task.status !== 'repeating' || !task.dueDate) return;
+    const remAt = repeatReminderAt(task);
+    if (remAt && !task.repeat.reminded && now >= remAt.getTime()) {
+      notify(T('notif_repeat_title'), T('notif_repeat_body', {title: task.title}));
+      task.repeat.reminded = true;
+      changed = true;
+    }
+    if (now >= new Date(task.dueDate).getTime()) {
+      completeRepeatIteration(task);
+      changed = true;
+    }
+  });
+  if (changed) { persist(); renderAll(); }
+}
+
+/* ==============================================================
+   NOTIFICATIONS
+   Brave-specific note: Brave's shields can block notifications even
+   after permission is granted. To fix in Brave:
+     1. Click the 🦁 lion icon in the address bar
+     2. Under "Advanced controls" → disable "Block fingerprinting" or
+     3. Go to brave://settings/content/notifications → add this page to "Allowed"
+   The banner below detects the state and shows the relevant instructions.
+   ============================================================== */
+function reqNotif() {
+  if (!('Notification' in window)) {
+    document.getElementById('notif-status').textContent = T('notif_not_supported_short');
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    document.getElementById('notif-status').textContent = T('notif_denied_status');
+    updateNotifBanner();
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    S.notifOk = p === 'granted';
+    document.getElementById('notif-status').textContent =
+      p === 'granted' ? T('notif_granted') : T('notif_req_denied');
+    updateNotifBanner();
+  });
+}
+
+// Show an in-page toast notification — no browser permission needed, works on file://
+// type: 't-info' | 't-warn' | 't-alert'
+function showToast(title, body, type = 't-info', duration = 5000) {
+  const c = document.getElementById('toast-container');
+  if (!c) return;
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<strong>${h(title)}</strong>`
+    + (body ? `<br><span style="opacity:.75;font-size:12px">${h(body)}</span>` : '');
+  c.appendChild(t);
+
+  const remove = () => {
+    if (!t.parentNode) return;
+    t.classList.add('toast-hiding');
+    t.addEventListener('animationend', () => t.remove(), { once: true });
+  };
+  const timer = setTimeout(remove, duration);
+  t.addEventListener('click', () => { clearTimeout(timer); remove(); });
+}
+
+function notify(title, body) {
+  // Always show in-page toast — visible regardless of notification permission or protocol
+  showToast(title, body, 't-alert');
+  // Additionally send a desktop notification when the tab is not in focus
+  if (S.notifOk && Notification.permission === 'granted') {
+    new Notification(title, { body });
+  }
+}
+
+// Check notification permission and show/update the warning banner.
+// Shows Brave-specific instructions when notifications are blocked.
+function updateNotifBanner() {
+  if (S.notifBannerDismissed) return;
+  const banner = document.getElementById('notif-banner');
+  const msg    = document.getElementById('notif-banner-msg');
+
+  if (!('Notification' in window)) {
+    msg.textContent = T('notif_not_supported');
+    banner.classList.add('visible'); return;
+  }
+  if (Notification.permission === 'granted') {
+    banner.classList.remove('visible'); return;
+  }
+  if (Notification.permission === 'denied') {
+    msg.innerHTML = T('notif_blocked_html');
+  } else {
+    msg.innerHTML = T('notif_default_html');
+  }
+  banner.classList.add('visible');
+}
+
+function dismissNotifBanner() {
+  S.notifBannerDismissed = true;
+  document.getElementById('notif-banner').classList.remove('visible');
+}
+
+// Check for priority escalations and fire notifications when a task bumps up.
+// On the first tick (_notifiedPri is null), seed with basePri so that tasks that are
+// ALREADY in an escalated state when the page loads will fire on the second tick.
+// Tasks that were just saved already have _notifiedPri seeded by saveTask().
+function checkEscalationNotifs() {
+  S.tasks.forEach(task => {
+    if (CLOSED_STS.includes(task.status) || !task.dueDate) return;
+    const now = effectivePri(task);
+    if (task._notifiedPri === null || task._notifiedPri === undefined) {
+      // First tick: seed with basePri so escalation is detected on next tick
+      task._notifiedPri = task.basePri;
+      return;
+    }
+    if (task._notifiedPri !== now && PRI_ORDER.indexOf(now) < PRI_ORDER.indexOf(task._notifiedPri)) {
+      notify(T('notif_esc_title', {pri: now}),
+             T('notif_esc_body',  {title: task.title, pri: now}));
+    }
+    task._notifiedPri = now;
+  });
+}
+
+
+/* ==============================================================
+   SORTING
+   Sort by effective priority (P1 first), then by nearest deadline
+   ============================================================== */
+function sortedTasks(tasks) {
+  return [...tasks].sort((a, b) => {
+    if (S.ui.sort === 'deadline') {
+      // Nearest deadline first; no deadline → end of list
+      const da = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+      const db = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+      if (da !== db) return da - db;
+      // Tie-break by priority
+      return PRI_ORDER.indexOf(effectivePri(a)) - PRI_ORDER.indexOf(effectivePri(b));
+    }
+    // Default: priority first, then nearest deadline
+    const pa = PRI_ORDER.indexOf(effectivePri(a));
+    const pb = PRI_ORDER.indexOf(effectivePri(b));
+    if (pa !== pb) return pa - pb;
+    const da = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+    const db = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+    return da - db;
+  });
+}
+
+/* ==============================================================
+   TIME FORMATTING
+   ============================================================== */
+function timeRemaining(task) {
+  if (!task.dueDate) return { text: '', cls: 'normal' };
+  const ms = new Date(task.dueDate) - Date.now();
+  if (ms < 0) {
+    return { text: `${T('time_overdue')} ${Math.floor(-ms/3_600_000)}h`, cls: 'overdue' };
+  }
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  const d = Math.floor(h / 24);
+  const text = d >= 2 ? `${d}d ${h%24}h` : h >= 1 ? `${h}h ${m}m` : `${m}m`;
+  const cls  = h < 3 ? 'urgent' : h < 24 ? 'warning' : h < 48 ? 'caution' : 'normal';
+  return { text, cls };
+}
+
+/* ==============================================================
+   URGENCY BADGE — threshold bracket shown next to priority badge
+   Only fires when deadline is approaching but not yet overdue.
+   Overdue tasks already get the pulsing !!! indicator.
+   ============================================================== */
+function urgencyBadge(task) {
+  if (!task.dueDate || CLOSED_STS.includes(task.status)) return '';
+  const ms = new Date(task.dueDate) - Date.now();
+  if (ms <= 0)                   return ''; // overdue — covered by !!! badge
+  if (ms < 3  * 3_600_000) return `<span class="urg-badge urg-red"    title="${T('urg_3h_title')}">${T('urg_3h')}</span>`;
+  if (ms < 6  * 3_600_000) return `<span class="urg-badge urg-orange" title="${T('urg_6h_title')}">${T('urg_6h')}</span>`;
+  if (ms < 24 * 3_600_000) return `<span class="urg-badge urg-yellow" title="${T('urg_24h_title')}">${T('urg_24h')}</span>`;
+  return '';
+}
+
+/* ==============================================================
+   RENDER — SUMMARY BAR
+   ============================================================== */
+function renderSummary() {
+  const counts = {};
+  Object.keys(STATUSES).forEach(s => counts[s] = 0);
+  S.tasks.forEach(t => { if (counts[t.status] !== undefined) counts[t.status]++; });
+  const bar = document.getElementById('summary-bar');
+  bar.innerHTML = `<span class="sum-label">${T('sum_status')}</span>`;
+  Object.entries(STATUSES).forEach(([k]) => {
+    bar.insertAdjacentHTML('beforeend',
+      `<span class="sum-chip">${T('status_' + k)}: <span class="n">${counts[k]}</span></span>`);
+  });
+}
+
+/* ==============================================================
+   RENDER — LIST VIEW
+   ============================================================== */
+function renderList(active, closed) {
+  const c = document.getElementById('list-view');
+  c.innerHTML = '';
+  if (!active.length && !closed.length) {
+    c.innerHTML = `<div class="empty"><div style="font-size:48px">📋</div>
+      <p>${T('empty_tasks')}</p></div>`;
+    return;
+  }
+
+  if (S.ui.sort === 'deadline') {
+    // Flat list — tasks already sorted by deadline from sortedTasks()
+    // No priority group boxes; the order itself communicates urgency
+    const list = document.createElement('div');
+    list.className = 'tlist';
+    active.forEach(t => list.appendChild(makeTaskRow(t)));
+    c.appendChild(list);
+  } else {
+    // Priority sort — group into collapsible P1/P2/P3/P4 boxes
+    const groups = {};
+    PRI_ORDER.forEach(p => groups[p] = []);
+    active.forEach(t => groups[effectivePri(t)].push(t));
+
+    PRI_ORDER.forEach(pri => {
+      const tasks = groups[pri];
+      if (!tasks.length) return;
+      const g = document.createElement('div');
+      g.className = 'pgroup';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'pgroup-hdr';
+      hdr.innerHTML = `
+        <span class="pgroup-badge b${pri.toLowerCase()}">${pri}</span>
+        <span class="pgroup-count">${tasks.length} ${tasks.length===1?T('task_singular'):T('task_plural')}</span>
+        <span class="pgroup-chevron">▼</span>`;
+      hdr.addEventListener('click', () => g.classList.toggle('collapsed'));
+
+      const list = document.createElement('div');
+      list.className = 'tlist';
+      tasks.forEach(t => list.appendChild(makeTaskRow(t)));
+
+      g.appendChild(hdr);
+      g.appendChild(list);
+      c.appendChild(g);
+    });
+  }
+
+  // Closed section
+  if (S.ui.showClosed && closed.length) {
+    const sec = document.createElement('div');
+    sec.id = 'closed-section';
+    const ch = document.createElement('div');
+    ch.id = 'closed-hdr';
+    ch.innerHTML = `<span>▼</span><h3>${T('closed_header',{n:closed.length})}</h3>`;
+    const cl = document.createElement('div');
+    cl.className = 'tlist';
+    closed.forEach(t => cl.appendChild(makeTaskRow(t)));
+    ch.addEventListener('click', () => {
+      cl.style.display = cl.style.display === 'none' ? '' : 'none';
+    });
+    sec.appendChild(ch);
+    sec.appendChild(cl);
+    c.appendChild(sec);
+  }
+}
+
+function makeTaskRow(task) {
+  const ep        = effectivePri(task);
+  const tr        = timeRemaining(task);
+  const si        = STATUSES[task.status] || STATUSES.new;
+  const isClosed  = CLOSED_STS.includes(task.status);
+  const isOverdue = !isClosed && tr.cls === 'overdue';
+  const row       = document.createElement('div');
+  row.className   = `trow ${isClosed ? 'closed-row' : ep.toLowerCase()}${isOverdue ? ' overdue-row' : ''}`;
+  row.dataset.id  = task.id;
+
+  const tags        = (task.tags||[]).map(t=>`<span class="ttag">${h(t)}</span>`).join('');
+  const link        = task.url ? `<a class="trow-link" href="${safeHref(task.url)}" target="_blank"
+    title="${h(task.url)}" onclick="event.stopPropagation()">🔗</a>` : '';
+  const time        = tr.text ? `<span class="trow-time ${tr.cls}">${h(tr.text)}</span>` : '';
+  const source      = task.source ? `<span class="trow-source" title="${h(task.source)}">${h(task.source)}</span>` : '';
+  const overdueFlag = isOverdue ? `<span class="overdue-flag" title="Overdue">!!!</span>` : '';
+  const cntBadge    = task.completedCount > 0
+    ? `<span class="ttag" title="Completed ${task.completedCount} time(s)">↺${task.completedCount}</span>` : '';
+
+  // Show escalation indicator if effective priority differs from base priority
+  const escalated = ep !== task.basePri;
+  const priTitle  = escalated
+    ? T('esc_pri_title', {base: task.basePri, ep})
+    : ep;
+
+  row.innerHTML = `
+    <input type="checkbox" class="trow-cb" ${S.ui.sel.has(task.id)?'checked':''}>
+    <span class="trow-pri b${ep.toLowerCase()}" title="${priTitle}">${ep}${escalated ? '↑' : ''}</span>
+    ${urgencyBadge(task)}
+    <span class="trow-status ${si.cls}">${T('status_' + task.status)}</span>
+    <span class="trow-title" title="${h(task.title)}">${h(task.title)}</span>
+    <div class="trow-tags">${tags}${cntBadge}</div>
+    ${source}${link}${overdueFlag}${time}
+    <div class="trow-actions">
+      ${isClosed
+        ? `<button class="tact tact-reopen" title="${T('act_reopen_title')}" onclick="event.stopPropagation();setTaskStatus('${task.id}','new')">${T('act_reopen')}</button>`
+        : `<button class="tact tact-done"   title="${T('act_done_title')}"  onclick="event.stopPropagation();setTaskStatus('${task.id}','done')">✓</button>`}
+      <button class="tact" title="${T('act_edit_title')}"   onclick="event.stopPropagation();openEdit('${task.id}')">✏</button>
+      <button class="tact" title="${T('act_delete_title')}" onclick="event.stopPropagation();delTask('${task.id}')">🗑</button>
+    </div>`;
+
+  row.querySelector('.trow-cb').addEventListener('change', e => {
+    e.stopPropagation(); toggleSel(task.id);
+  });
+  row.addEventListener('click', e => {
+    if (e.target.closest('.trow-actions') || e.target.classList.contains('trow-cb')) return;
+    openEdit(task.id);
+  });
+  return row;
+}
+
+/* ==============================================================
+   KANBAN — DRAG & DROP
+   HTML5 drag API: draggable cards, droppable columns.
+   Cards also have ◀ ▶ buttons for keyboard-friendly movement.
+   ============================================================== */
+function dragStart(e, taskId) {
+  S.dragTaskId = taskId;
+  e.dataTransfer.effectAllowed = 'move';
+  // Brief delay so the card renders as "dragging" after the ghost is captured
+  setTimeout(() => {
+    const el = document.querySelector(`.kcard[data-id="${taskId}"]`);
+    if (el) el.classList.add('dragging');
+  }, 0);
+}
+
+function dragEnd(taskId) {
+  S.dragTaskId = null;
+  const el = document.querySelector(`.kcard[data-id="${taskId}"]`);
+  if (el) el.classList.remove('dragging');
+}
+
+function dragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function dragLeave(e) {
+  // Only remove highlight if leaving the column itself (not a child)
+  if (!e.currentTarget.contains(e.relatedTarget))
+    e.currentTarget.classList.remove('drag-over');
+}
+
+function dragDrop(e, status) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!S.dragTaskId) return;
+  setTaskStatus(S.dragTaskId, status);
+  S.dragTaskId = null;
+}
+
+// Move a kanban card one step left or right through KANBAN_ORDER
+function moveCard(taskId, dir) {
+  const task = S.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  const idx    = KANBAN_ORDER.indexOf(task.status);
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= KANBAN_ORDER.length) return;
+  setTaskStatus(taskId, KANBAN_ORDER[newIdx]);
+}
+
+function setTaskStatus(taskId, status) {
+  const task = S.tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  // Moving a repeating task to 'done' = complete this iteration and spawn the next one.
+  // To permanently stop recurrence, set status to 'cancelled' instead.
+  if (task.status === 'repeating' && status === 'done') {
+    completeRepeatIteration(task);
+    return;
+  }
+
+  task.status    = status;
+  task.updatedAt = new Date().toISOString();
+  if (CLOSED_STS.includes(status)) {
+    if (!task.closedAt) task.closedAt = new Date().toISOString();
+    task.dueDate = null; // clear deadline when closing
+  }
+  if (!CLOSED_STS.includes(status)) task.closedAt = null;
+  persist();
+  renderAll();
+}
+
+// Complete one iteration of a repeating task — resets it in place for the next cycle.
+// Increments completedCount so progress is tracked without creating extra tasks.
+function completeRepeatIteration(task) {
+  const nextDue       = nextIterDate(task, task.dueDate ? new Date(task.dueDate) : new Date());
+  task.completedCount = (task.completedCount || 0) + 1;
+  task.dueDate        = nextDue ? nextDue.toISOString() : null;
+  task.updatedAt      = new Date().toISOString();
+  task.repeat         = Object.assign({}, task.repeat, { reminded: false });
+  task._notifiedPri   = null; // re-seed escalation tracking for the new deadline
+  persist();
+  renderAll();
+}
+
+/* ==============================================================
+   RENDER — KANBAN VIEW
+   ============================================================== */
+function renderKanban(active) {
+  const c = document.getElementById('kanban-view');
+  c.innerHTML = '';
+  Object.entries(STATUSES).forEach(([sk, sv]) => {
+    if (sk === 'done') return;
+    const tasks = active.filter(t => t.status === sk);
+    const col   = document.createElement('div');
+    col.className = 'kcol';
+    col.dataset.status = sk;
+    col.innerHTML = `<div class="kcol-hdr">
+      <span class="kcol-title">${T('status_' + sk)}</span>
+      <span class="kcol-count">${tasks.length}</span></div>`;
+
+    // Wire drop events on the column
+    col.addEventListener('dragover',  dragOver);
+    col.addEventListener('dragleave', dragLeave);
+    col.addEventListener('drop',      e => dragDrop(e, sk));
+
+    tasks.forEach(task => {
+      const ep        = effectivePri(task);
+      const tr        = timeRemaining(task);
+      const isOverdue = tr.cls === 'overdue';
+      const card      = document.createElement('div');
+      card.className  = `kcard ${ep.toLowerCase()}${isOverdue ? ' overdue-card' : ''}`;
+      card.draggable  = true;
+      card.dataset.id = task.id;
+
+      const colIdx   = KANBAN_ORDER.indexOf(sk);
+      const canLeft  = colIdx > 0;
+      const canRight = colIdx < KANBAN_ORDER.length - 1;
+      const isRepeat = sk === 'repeating';
+
+      // Repeating tasks get dedicated iteration buttons instead of generic ◀ ▶
+      const actionButtons = isRepeat
+        ? `<button class="kmv kmv-done" title="${T('kanban_iter_title')}"
+             onclick="event.stopPropagation();setTaskStatus('${task.id}','done')">${T('kanban_done')}</button>
+           <button class="kmv" title="${T('kanban_cancel_title')}"
+             onclick="event.stopPropagation();setTaskStatus('${task.id}','cancelled')"
+             style="color:var(--p1)">${T('kanban_cancel')}</button>`
+        : `${canLeft  ? `<button class="kmv" title="${T('kanban_left')}"  onclick="event.stopPropagation();moveCard('${task.id}',-1)">◀</button>` : ''}
+           ${canRight ? `<button class="kmv" title="${T('kanban_right')}" onclick="event.stopPropagation();moveCard('${task.id}',1)">▶</button>`  : ''}
+           <button class="kmv kmv-done" title="${T('act_done_title')}" onclick="event.stopPropagation();setTaskStatus('${task.id}','done')">${T('kanban_done')}</button>`;
+
+      const overdueFlag = isOverdue ? `<span class="overdue-flag" title="Overdue">!!!</span>` : '';
+      card.innerHTML = `
+        <div class="kcard-title">${h(task.title)}</div>
+        <div class="kcard-meta">
+          <span class="trow-pri b${ep.toLowerCase()}">${ep}</span>
+          ${urgencyBadge(task)}
+          ${task.source ? `<span class="trow-source">${h(task.source)}</span>` : ''}
+          ${tr.text ? `<span class="trow-time ${tr.cls}">${tr.text}</span>` : ''}
+          ${overdueFlag}
+        </div>
+        <div class="kcard-actions">
+          <button class="kmv" title="${T('act_edit_title')}" onclick="event.stopPropagation();openEdit('${task.id}')">✏</button>
+          ${actionButtons}
+        </div>`;
+
+      card.addEventListener('dragstart', e => dragStart(e, task.id));
+      card.addEventListener('dragend',   () => dragEnd(task.id));
+      // Click on card body (not buttons) opens edit modal
+      card.addEventListener('click', e => {
+        if (!e.target.closest('.kcard-actions')) openEdit(task.id);
+      });
+      col.appendChild(card);
+    });
+    c.appendChild(col);
+  });
+}
+
+/* ==============================================================
+   RENDER — KANBAN CLOSED SECTION (below columns)
+   ============================================================== */
+function renderKanbanClosed(closed) {
+  const sec = document.getElementById('kanban-closed-section');
+  if (!closed.length) { sec.className = ''; sec.innerHTML = ''; return; }
+
+  sec.className = 'visible';
+  sec.innerHTML = '';
+
+  const hdr  = document.createElement('div');
+  hdr.id     = 'kanban-closed-hdr';
+  hdr.innerHTML = `<span id="kc-chevron">▼</span>
+    <h3>${T('closed_header',{n:closed.length})}</h3>`;
+
+  const list = document.createElement('div');
+  list.className = 'tlist';
+  list.id = 'kc-list';
+  closed.forEach(t => list.appendChild(makeTaskRow(t)));
+
+  hdr.addEventListener('click', () => {
+    const hiding = list.style.display !== 'none';
+    list.style.display = hiding ? 'none' : '';
+    document.getElementById('kc-chevron').textContent = hiding ? '▶' : '▼';
+  });
+
+  sec.appendChild(hdr);
+  sec.appendChild(list);
+}
+
+/* ==============================================================
+   RENDER — MASTER
+   ============================================================== */
+function renderAll() {
+  const sorted = sortedTasks(S.tasks);
+  const active = sorted.filter(t => ACTIVE_STS.includes(t.status));
+  const closed = sorted.filter(t => CLOSED_STS.includes(t.status));
+  renderSummary();
+  const inList = S.ui.view === 'list';
+  document.getElementById('sort-bar').classList.toggle('visible', inList);
+  document.getElementById('sort-pri').classList.toggle('active', S.ui.sort !== 'deadline');
+  document.getElementById('sort-dl').classList.toggle('active',  S.ui.sort === 'deadline');
+
+  if (inList) {
+    document.getElementById('list-view').style.display   = '';
+    document.getElementById('kanban-view').classList.remove('visible');
+    const kcSec = document.getElementById('kanban-closed-section');
+    kcSec.className = ''; kcSec.innerHTML = '';
+    renderList(active, closed);
+  } else {
+    document.getElementById('list-view').style.display   = 'none';
+    document.getElementById('kanban-view').classList.add('visible');
+    renderKanban(active);
+    renderKanbanClosed(closed);
+  }
+  updateBulkBar();
+}
+
+/* ==============================================================
+   QUICK ADD
+   ============================================================== */
+function quickAdd(e) {
+  e.preventDefault();
+  const input = document.getElementById('qa-input');
+  const title = input.value.trim();
+  if (!title) return;
+  const task = blankTask();
+  task.title   = title;
+  task.basePri = document.getElementById('qa-pri').value;
+  S.tasks.push(task);
+  persist();
+  renderAll();
+  input.value = '';
+  input.focus();
+}
+
+/* ==============================================================
+   TASK OBJECT
+   ============================================================== */
+function blankTask() {
+  return {
+    id:         uid(),
+    title:      '',
+    notes:      '',
+    status:     'new',
+    basePri:    'P2',
+    source:     '',
+    url:        '',
+    tags:       [],
+    handedOffTo:'',
+    dueDate:    null,
+    createdAt:  new Date().toISOString(),
+    updatedAt:  new Date().toISOString(),
+    closedAt:   null,
+    repeat:         { type:'daily', dow:1, mday:1, ord:1, wd:1, n:7, reminded:false },
+    esc:            { allow:false, on:false, e43:48, e43u:'hours', e32:24, e32u:'hours', e21:3, e21u:'hours' },
+    completedCount: 0,
+    _notifiedPri:   null,
+  };
+}
+
+/* ==============================================================
+   MODAL — ADD / EDIT
+   ============================================================== */
+function openAdd() {
+  S.editId = null;
+  document.getElementById('task-modal-title').textContent = T('modal_add_task');
+  document.getElementById('modal-del-btn').style.display  = 'none';
+  resetForm();
+  document.getElementById('task-bd').classList.add('visible');
+}
+
+function openEdit(id) {
+  const task = S.tasks.find(t => t.id === id);
+  if (!task) return;
+  S.editId = id;
+  document.getElementById('task-modal-title').textContent = T('modal_edit_task');
+  document.getElementById('modal-del-btn').style.display  = '';
+  populateForm(task);
+  document.getElementById('task-bd').classList.add('visible');
+}
+
+function closeTaskModal() {
+  document.getElementById('task-bd').classList.remove('visible');
+  S.editId = null;
+}
+
+function setSelectVal(id, val) {
+  // Set a <select> value, only if the option exists
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+function resetForm() {
+  document.getElementById('f-title').value      = '';
+  document.getElementById('f-status').value     = 'new';
+  document.getElementById('f-pri').value        = 'P2';
+  document.getElementById('f-source').value     = '';
+  document.getElementById('f-url').value        = '';
+  document.getElementById('f-hto').value        = '';
+  document.getElementById('f-notes').value      = '';
+  document.getElementById('f-tags').value       = '';
+  document.getElementById('f-due').value        = '';
+  document.getElementById('f-esc-allow').checked = false;
+  document.getElementById('f-esc-on').checked    = false;
+  document.getElementById('f-e43').value    = S.settings.e43;
+  document.getElementById('f-e32').value    = S.settings.e32;
+  document.getElementById('f-e21').value    = S.settings.e21;
+  setSelectVal('f-e43u', S.settings.e43u || 'hours');
+  setSelectVal('f-e32u', S.settings.e32u || 'hours');
+  setSelectVal('f-e21u', S.settings.e21u || 'hours');
+  toggleEscSection();
+  toggleEscOpts();
+  onStatusChange();
+  renderRepeatExtra();
+  refreshSrcDatalist();
+  renderTagSuggestions();
+  document.getElementById('f-esc-warn').classList.remove('visible');
+  const hint = document.getElementById('f-completed-hint');
+  if (hint) hint.textContent = '';
+  document.getElementById('task-timestamps').style.display = 'none';
+  setFormLocked(false);
+}
+
+function populateForm(t) {
+  document.getElementById('f-title').value      = t.title;
+  document.getElementById('f-status').value     = t.status;
+  document.getElementById('f-pri').value        = t.basePri;
+  document.getElementById('f-source').value     = t.source || '';
+  document.getElementById('f-url').value        = t.url    || '';
+  document.getElementById('f-hto').value        = t.handedOffTo || '';
+  document.getElementById('f-notes').value      = t.notes  || '';
+  document.getElementById('f-tags').value       = (t.tags||[]).join(', ');
+  document.getElementById('f-due').value        = toLocalDT(t.dueDate);
+  const esc = t.esc || {};
+  // allow defaults to true for tasks saved before this field existed
+  document.getElementById('f-esc-allow').checked = esc.allow !== false;
+  document.getElementById('f-esc-on').checked    = !!esc.on;
+  document.getElementById('f-e43').value    = esc.e43 ?? S.settings.e43;
+  document.getElementById('f-e32').value    = esc.e32 ?? S.settings.e32;
+  document.getElementById('f-e21').value    = esc.e21 ?? S.settings.e21;
+  setSelectVal('f-e43u', esc.e43u || S.settings.e43u || 'hours');
+  setSelectVal('f-e32u', esc.e32u || S.settings.e32u || 'hours');
+  setSelectVal('f-e21u', esc.e21u || S.settings.e21u || 'hours');
+  if (t.repeat) document.getElementById('f-rtype').value = t.repeat.type || 'daily';
+  const n    = t.completedCount || 0;
+  const hint = document.getElementById('f-completed-hint');
+  if (hint) hint.textContent = n > 0 ? T('completed_n', {n, plural: n !== 1 ? 's' : ''}) : '';
+  toggleEscSection();
+  toggleEscOpts();
+  onStatusChange();
+  renderRepeatExtra(t.repeat);
+  refreshSrcDatalist();
+  renderTagSuggestions();
+  updateEscWarn(t);
+
+  // Timestamps
+  const ts = document.getElementById('task-timestamps');
+  ts.style.display = '';
+  document.getElementById('ts-created').textContent =
+    `${T('ts_created')}  ${fmtDateTime(t.createdAt) || '—'}`;
+  document.getElementById('ts-updated').textContent =
+    t.updatedAt && t.updatedAt !== t.createdAt
+      ? `${T('ts_modified')} ${fmtDateTime(t.updatedAt)}` : '';
+  document.getElementById('ts-closed').textContent =
+    t.closedAt ? `${T('ts_closed')}   ${fmtDateTime(t.closedAt)}` : '';
+
+  // Lock form if task is currently closed
+  setFormLocked(CLOSED_STS.includes(t.status));
+}
+
+// Show a warning inside the modal when effective priority differs from base priority.
+// This explains why the list shows e.g. P1 even though the base priority is P3.
+function updateEscWarn(task) {
+  const warn = document.getElementById('f-esc-warn');
+  if (!task) { warn.classList.remove('visible'); return; }
+  const base = document.getElementById('f-pri').value;
+  // Build a temporary task snapshot using the current form values to calculate effective priority
+  const dv   = document.getElementById('f-due').value;
+  const snap = Object.assign({}, task, {
+    basePri: base,
+    dueDate: dv ? new Date(dv).toISOString() : null,
+    status:  document.getElementById('f-status').value,
+  });
+  const ep = effectivePri(snap);
+  if (ep !== base) {
+    const tr = timeRemaining(snap);
+    warn.textContent = T('esc_warn', {ep, base, time: tr.text || T('esc_deadline_passed')});
+    warn.classList.add('visible');
+  } else {
+    warn.classList.remove('visible');
+  }
+}
+
+function onStatusChange() {
+  const st = document.getElementById('f-status').value;
+  document.getElementById('repeat-section').style.display = st === 'repeating' ? '' : 'none';
+  // When editing an existing task: unlock fields as soon as status changes to active
+  if (S.editId) setFormLocked(CLOSED_STS.includes(st));
+}
+
+// Render clickable tag suggestion chips from all tags used in existing tasks.
+// Chips already present in the input are excluded. Clicking a chip appends the tag.
+function renderTagSuggestions() {
+  const input   = document.getElementById('f-tags');
+  const panel   = document.getElementById('tags-suggest');
+  const current = new Set(input.value.split(',').map(t => t.trim()).filter(Boolean));
+
+  // Collect all unique tags: settings-defined tags + tags already used on tasks
+  const allTags = new Set(S.settings.tags || []);
+  S.tasks.forEach(t => (t.tags || []).forEach(tag => allTags.add(tag)));
+
+  // Remove tags already in the input
+  current.forEach(t => allTags.delete(t));
+
+  panel.innerHTML = '';
+  if (!allTags.size) { panel.classList.remove('visible'); return; }
+
+  allTags.forEach(tag => {
+    const chip = document.createElement('span');
+    chip.className   = 'ts-chip';
+    chip.textContent = tag;
+    chip.addEventListener('mousedown', e => {
+      e.preventDefault(); // prevent input blur before value is set
+      const parts = input.value.split(',').map(t => t.trim()).filter(Boolean);
+      if (!parts.includes(tag)) parts.push(tag);
+      input.value = parts.join(', ');
+      renderTagSuggestions(); // refresh chips (remove the one just added)
+    });
+    panel.appendChild(chip);
+  });
+  panel.classList.add('visible');
+}
+
+// Master toggle: hide/show the entire custom-threshold section
+function toggleEscSection() {
+  const allow = document.getElementById('f-esc-allow').checked;
+  document.getElementById('esc-section').style.display = allow ? '' : 'none';
+  if (S.editId) updateEscWarn(S.tasks.find(t => t.id === S.editId));
+}
+
+function toggleEscOpts() {
+  document.getElementById('esc-opts').style.display =
+    document.getElementById('f-esc-on').checked ? '' : 'none';
+}
+
+// Render the dynamic extra field in the repeat panel (day-of-week, N, etc.)
+function renderRepeatExtra(r) {
+  const type = document.getElementById('f-rtype').value;
+  const el   = document.getElementById('repeat-extra');
+  r = r || {};
+  const DAYS_KEYS = ['day_sun','day_mon','day_tue','day_wed','day_thu','day_fri','day_sat'];
+  const ORD_KEYS  = ['ord_1','ord_2','ord_3','ord_4','ord_5'];
+  if (type === 'weekly') {
+    el.innerHTML = `<div class="fgroup"><label>${T('repeat_dow')}</label>
+      <select id="f-rdow">${DAYS_KEYS.map((k,i)=>`<option value="${i}"${(r.dow??1)==i?' selected':''}>${T(k)}</option>`).join('')}</select></div>`;
+  } else if (type === 'monthly-date') {
+    el.innerHTML = `<div class="fgroup"><label>${T('repeat_mday')}</label>
+      <input type="number" id="f-rmday" min="1" max="31" value="${r.mday??1}"></div>`;
+  } else if (type === 'monthly-weekday') {
+    el.innerHTML = `<div class="fgroup"><label>${T('repeat_ord')}</label>
+      <select id="f-rord">${[1,2,3,4,5].map((n,i)=>`<option value="${n}"${(r.ord??1)==n?' selected':''}>${T(ORD_KEYS[i])}</option>`).join('')}</select></div>
+      <div class="fgroup"><label>${T('repeat_wd')}</label>
+      <select id="f-rwd">${DAYS_KEYS.map((k,i)=>`<option value="${i}"${(r.wd??1)==i?' selected':''}>${T(k)}</option>`).join('')}</select></div>`;
+  } else if (type === 'every-n') {
+    el.innerHTML = `<div class="fgroup"><label>${T('repeat_n')}</label>
+      <input type="number" id="f-rn" min="1" value="${r.n??7}"></div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function saveTask() {
+  // Block saving a closed task without reopening it first
+  if (S.editId && CLOSED_STS.includes(document.getElementById('f-status').value)) {
+    showToast(T('toast_closed_title'), T('toast_closed_body'), 't-warn', 6000);
+    return;
+  }
+
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert(T('alert_title_required')); return; }
+
+  let task;
+  if (S.editId) {
+    task = S.tasks.find(t => t.id === S.editId);
+    if (!task) return;
+  } else {
+    task = blankTask();
+    S.tasks.push(task);
+  }
+
+  task.title       = title;
+  task.status      = document.getElementById('f-status').value;
+  task.basePri     = document.getElementById('f-pri').value;
+  task.source      = document.getElementById('f-source').value.trim();
+  const rawUrl = document.getElementById('f-url').value.trim();
+  task.url = rawUrl && !/^https?:\/\//i.test(rawUrl) ? 'https://' + rawUrl : rawUrl;
+  task.handedOffTo = document.getElementById('f-hto').value.trim();
+  task.notes       = document.getElementById('f-notes').value.trim();
+  task.tags        = document.getElementById('f-tags').value
+    .split(',').map(t=>t.trim()).filter(Boolean);
+  task.updatedAt   = new Date().toISOString();
+
+  const dv = document.getElementById('f-due').value;
+  task.dueDate = dv ? new Date(dv).toISOString() : null;
+
+  if (CLOSED_STS.includes(task.status)) {
+    if (!task.closedAt) task.closedAt = new Date().toISOString();
+    task.dueDate = null; // clear deadline when closing
+  }
+  if (!CLOSED_STS.includes(task.status)) task.closedAt = null;
+
+  // Repeat settings
+  if (task.status === 'repeating') {
+    const rt = document.getElementById('f-rtype').value;
+    task.repeat.type     = rt;
+    task.repeat.reminded = false;
+    if (rt === 'weekly')          task.repeat.dow  = parseInt(document.getElementById('f-rdow')?.value  ?? 1);
+    if (rt === 'monthly-date')    task.repeat.mday = parseInt(document.getElementById('f-rmday')?.value ?? 1);
+    if (rt === 'monthly-weekday') {
+      task.repeat.ord = parseInt(document.getElementById('f-rord')?.value ?? 1);
+      task.repeat.wd  = parseInt(document.getElementById('f-rwd')?.value  ?? 1);
+    }
+    if (rt === 'every-n') task.repeat.n = parseInt(document.getElementById('f-rn')?.value ?? 7);
+  }
+
+  // Escalation settings
+  task.esc.allow = document.getElementById('f-esc-allow').checked;
+  task.esc.on    = document.getElementById('f-esc-on').checked;
+  if (task.esc.on) {
+    task.esc.e43  = parseInt(document.getElementById('f-e43').value) || 48;
+    task.esc.e43u = document.getElementById('f-e43u').value || 'hours';
+    task.esc.e32  = parseInt(document.getElementById('f-e32').value) || 24;
+    task.esc.e32u = document.getElementById('f-e32u').value || 'hours';
+    task.esc.e21  = parseInt(document.getElementById('f-e21').value) || 3;
+    task.esc.e21u = document.getElementById('f-e21u').value || 'hours';
+  }
+
+  // Immediately fire a notification if this task is already in an escalated state after saving.
+  // Without this, the first tick (60s) would see no previous value and silently skip it.
+  const epNow = effectivePri(task);
+  if (epNow !== task.basePri) {
+    const tr = timeRemaining(task);
+    notify(T('notif_saved_title',{title:task.title}),
+           T('notif_saved_body',{ep:epNow, base:task.basePri, time:tr.text||T('esc_deadline_passed')}));
+  }
+  task._notifiedPri = epNow; // seed so the next tick correctly detects further changes
+
+  // Auto-add new source and new tags to the settings lists
+  if (task.source && !S.settings.sources.includes(task.source))
+    S.settings.sources.push(task.source);
+  task.tags.forEach(tag => {
+    if (!S.settings.tags.includes(tag)) S.settings.tags.push(tag);
+  });
+
+  persist();
+  closeTaskModal();
+  renderAll();
+}
+
+function delTask(id) {
+  if (!confirm(T('confirm_delete_task'))) return;
+  S.tasks = S.tasks.filter(t => t.id !== id);
+  persist();
+  renderAll();
+}
+
+function deleteEditing() {
+  if (!S.editId) return;
+  delTask(S.editId);
+  closeTaskModal();
+}
+
+/* ==============================================================
+   SELECTION & BULK ACTIONS
+   ============================================================== */
+function toggleSel(id) {
+  S.ui.sel.has(id) ? S.ui.sel.delete(id) : S.ui.sel.add(id);
+  updateBulkBar();
+}
+
+function clearSelection() {
+  S.ui.sel.clear();
+  updateBulkBar();
+  renderAll();
+}
+
+function updateBulkBar() {
+  const n   = S.ui.sel.size;
+  const bar = document.getElementById('bulk-bar');
+  bar.classList.toggle('visible', n > 0);
+  document.getElementById('bulk-count').textContent = T('bulk_selected', {n});
+}
+
+function bulkStatus() {
+  const v = document.getElementById('blk-status').value;
+  if (!v) return;
+  S.tasks.forEach(t => {
+    if (!S.ui.sel.has(t.id)) return;
+    t.status    = v;
+    t.updatedAt = new Date().toISOString();
+    if (CLOSED_STS.includes(v) && !t.closedAt) t.closedAt = new Date().toISOString();
+    if (!CLOSED_STS.includes(v)) t.closedAt = null;
+  });
+  persist(); clearSelection();
+}
+
+function bulkPriority() {
+  const v = document.getElementById('blk-pri').value;
+  if (!v) return;
+  S.tasks.forEach(t => {
+    if (!S.ui.sel.has(t.id)) return;
+    t.basePri   = v;
+    t.updatedAt = new Date().toISOString();
+  });
+  persist(); clearSelection();
+}
+
+function bulkDue() {
+  const v = document.getElementById('blk-due').value;
+  if (!v) return;
+  const iso = new Date(v).toISOString();
+  S.tasks.forEach(t => {
+    if (!S.ui.sel.has(t.id)) return;
+    t.dueDate   = iso;
+    t.updatedAt = new Date().toISOString();
+  });
+  persist(); clearSelection();
+}
+
+function bulkDelete() {
+  if (!confirm(T('confirm_delete_bulk', {n: S.ui.sel.size}))) return;
+  S.tasks = S.tasks.filter(t => !S.ui.sel.has(t.id));
+  persist(); clearSelection();
+}
+
+/* ==============================================================
+   SETTINGS
+   ============================================================== */
+// fromInput=true  → read days from the settings form (manual "Delete Now" click)
+// fromInput=false → read from S.settings (auto-run on startup, no modal open)
+function purgeClosedTasks(fromInput = false) {
+  const days = fromInput
+    ? (parseInt(document.getElementById('s-purge-days').value) || 30)
+    : (S.settings.purgeDays || 30);
+
+  if (fromInput && !confirm(T('confirm_purge', {n: days, plural: days !== 1 ? 's' : ''}))) return;
+
+  const cutoff  = Date.now() - days * 86_400_000;
+  const before  = S.tasks.length;
+  S.tasks = S.tasks.filter(t => {
+    if (!CLOSED_STS.includes(t.status)) return true;   // keep active tasks
+    if (!t.closedAt) return true;                       // no close date — keep
+    return new Date(t.closedAt).getTime() > cutoff;    // keep if newer than cutoff
+  });
+  const removed = before - S.tasks.length;
+  persist();
+  renderAll();
+
+  if (fromInput) {
+    const el = document.getElementById('purge-result');
+    if (el) el.textContent = removed > 0
+      ? T('purge_deleted', {n: removed, plural: removed !== 1 ? 's' : ''})
+      : T('purge_nothing');
+  } else if (removed > 0) {
+    showToast(T('toast_cleanup_title'),
+              T('toast_cleanup_body', {n: removed, plural: removed !== 1 ? 's' : '', days}), 't-info');
+  }
+}
+
+function openSettings() {
+  renderSrcChips();
+  renderTagChips();
+  updateFsaStatusLabel();
+  document.getElementById('s-purge-days').value = S.settings.purgeDays || 30;
+  document.getElementById('s-purge-auto').checked = !!S.settings.purgeAuto;
+  document.getElementById('purge-result').textContent = '';
+  document.getElementById('s-e43').value = S.settings.e43;
+  setSelectVal('s-e43u', S.settings.e43u || 'hours');
+  document.getElementById('s-e32').value = S.settings.e32;
+  setSelectVal('s-e32u', S.settings.e32u || 'hours');
+  document.getElementById('s-e21').value = S.settings.e21;
+  setSelectVal('s-e21u', S.settings.e21u || 'hours');
+  document.getElementById('notif-status').textContent =
+    Notification.permission === 'granted' ? T('notif_granted') :
+    Notification.permission === 'denied'  ? T('notif_denied') : T('notif_not_requested');
+  if (S.file.name)
+    document.getElementById('file-path-label').textContent = '📄 ' + S.file.name;
+  document.getElementById('set-bd').classList.add('visible');
+}
+
+function closeSettings() {
+  document.getElementById('set-bd').classList.remove('visible');
+}
+
+function saveSettings() {
+  S.settings.purgeDays = parseInt(document.getElementById('s-purge-days').value) || 30;
+  S.settings.purgeAuto = document.getElementById('s-purge-auto').checked;
+  S.settings.e43  = parseInt(document.getElementById('s-e43').value) || 48;
+  S.settings.e43u = document.getElementById('s-e43u').value || 'hours';
+  S.settings.e32  = parseInt(document.getElementById('s-e32').value) || 24;
+  S.settings.e32u = document.getElementById('s-e32u').value || 'hours';
+  S.settings.e21  = parseInt(document.getElementById('s-e21').value) || 3;
+  S.settings.e21u = document.getElementById('s-e21u').value || 'hours';
+  persist(); closeSettings(); renderAll();
+}
+
+function renderSrcChips() {
+  const list = document.getElementById('src-chips');
+  list.innerHTML = '';
+  S.settings.sources.forEach(s => {
+    const chip = document.createElement('span');
+    chip.className = 'src-chip';
+    chip.innerHTML = `${h(s)} <button class="src-rm" onclick="removeSource('${h(s)}')">×</button>`;
+    list.appendChild(chip);
+  });
+}
+
+function addSource() {
+  const inp = document.getElementById('new-src');
+  const v   = inp.value.trim();
+  if (!v || S.settings.sources.includes(v)) return;
+  S.settings.sources.push(v);
+  inp.value = '';
+  renderSrcChips();
+  refreshSrcDatalist();
+  persist();
+}
+
+function removeSource(s) {
+  S.settings.sources = S.settings.sources.filter(x => x !== s);
+  renderSrcChips();
+  refreshSrcDatalist();
+  persist();
+}
+
+function renderTagChips() {
+  const list = document.getElementById('tag-chips');
+  list.innerHTML = '';
+  S.settings.tags.forEach(t => {
+    const chip = document.createElement('span');
+    chip.className = 'src-chip';
+    chip.innerHTML = `${h(t)} <button class="src-rm" onclick="removeTag('${h(t)}')">×</button>`;
+    list.appendChild(chip);
+  });
+}
+
+function addTag() {
+  const inp = document.getElementById('new-tag');
+  const v   = inp.value.trim();
+  if (!v || S.settings.tags.includes(v)) return;
+  S.settings.tags.push(v);
+  inp.value = '';
+  renderTagChips();
+  persist();
+}
+
+function removeTag(t) {
+  S.settings.tags = S.settings.tags.filter(x => x !== t);
+  renderTagChips();
+  persist();
+}
+
+function refreshSrcDatalist() {
+  const dl = document.getElementById('src-dl');
+  dl.innerHTML = '';
+  S.settings.sources.forEach(s => {
+    const o = document.createElement('option'); o.value = s; dl.appendChild(o);
+  });
+}
+
+/* ==============================================================
+   UI TOGGLES
+   ============================================================== */
+function setSort(mode) {
+  S.ui.sort = mode;
+  renderAll();
+}
+
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('btn-theme').textContent = dark ? '🌙' : '☀';
+  localStorage.setItem(LS_THEME, dark ? 'light' : 'dark');
+}
+
+function toggleView() {
+  S.ui.view = S.ui.view === 'list' ? 'kanban' : 'list';
+  const btn = document.getElementById('btn-view');
+  btn.textContent = S.ui.view === 'list' ? T('btn_kanban') : T('btn_list');
+  btn.classList.toggle('active', S.ui.view === 'kanban');
+  // "Show Closed" only makes sense in list view; kanban always shows a closed section below
+  document.getElementById('btn-closed').style.display = S.ui.view === 'kanban' ? 'none' : '';
+  renderAll();
+}
+
+function toggleClosed() {
+  S.ui.showClosed = !S.ui.showClosed;
+  const btn = document.getElementById('btn-closed');
+  btn.textContent = S.ui.showClosed ? T('btn_hide_closed') : T('btn_show_closed');
+  btn.classList.toggle('active', S.ui.showClosed);
+  renderAll();
+}
+
+function bdClose(e, id) {
+  if (e.target.id === id) {
+    if (id === 'task-bd') closeTaskModal();
+    else                  closeSettings();
+  }
+}
+
+/* ==============================================================
+   UNSAVED CHANGES WARNING
+   Fires when the user tries to close or navigate away while there
+   are changes not yet written to a disk file / exported.
+   Note: browsers show their own generic message, not our string.
+   ============================================================== */
+window.addEventListener('beforeunload', e => {
+  if (S.diskDirty) {
+    e.preventDefault();
+    e.returnValue = ''; // required for Chrome/Brave to show the dialog
+  }
+});
+
+/* ==============================================================
+   KEYBOARD SHORTCUTS
+   ============================================================== */
+document.addEventListener('keydown', e => {
+  // Escape — close any open modal
+  if (e.key === 'Escape') { closeTaskModal(); closeSettings(); }
+  // Ctrl/Cmd+Enter — save task when modal is open
+  if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') {
+    if (document.getElementById('task-bd').classList.contains('visible')) saveTask();
+  }
+  // N — open add task (when no input is focused)
+  if (e.key === 'n' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+    openAdd();
+  }
+});
+
+/* ==============================================================
+   INIT
+   ============================================================== */
+async function init() {
+  // Restore theme
+  const theme = localStorage.getItem(LS_THEME) || 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('btn-theme').textContent = theme === 'dark' ? '☀' : '🌙';
+
+  // Load saved data — IndexedDB first, localStorage fallback
+  await loadData();
+
+  // Restore language and update all translatable strings
+  setLang(S.settings.lang || 'en');
+
+  // Auto-purge closed tasks if enabled
+  if (S.settings.purgeAuto) purgeClosedTasks(false);
+
+  // Check notification permission and show banner if needed
+  S.notifOk = Notification.permission === 'granted';
+  updateNotifBanner();
+
+  // Show banner if no file save has been configured yet
+  updateSaveBanner();
+  updateSaveDisplay();
+
+  // Live escalation warning: recalculate when priority or due date changes in the modal
+  const liveWarnUpdate = () => {
+    if (S.editId) updateEscWarn(S.tasks.find(t => t.id === S.editId));
+  };
+  document.getElementById('f-pri').addEventListener('change', liveWarnUpdate);
+  document.getElementById('f-due').addEventListener('change', liveWarnUpdate);
+
+  // Initial render — setLang() already triggered renderAll() above
+}
+
+init();
+</script>
+</body>
+</html>
